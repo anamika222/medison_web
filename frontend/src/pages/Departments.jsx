@@ -1,15 +1,15 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useLocation, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import * as FaIcons from 'react-icons/fa';
-import { 
-  FaSearch, 
-  FaTimes, 
-  FaSpinner, 
-  FaExclamationTriangle, 
-  FaUserMd, 
-  FaClock, 
+import {
+  FaSearch,
+  FaTimes,
+  FaSpinner,
+  FaExclamationTriangle,
+  FaUserMd,
+  FaClock,
   FaArrowRight,
   FaArrowLeft,
   FaStethoscope,
@@ -49,7 +49,7 @@ const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
   const availability = getLocalizedField(dept, 'availability', currentLang) || t('24_7_service');
 
   const count = matchingDoctorsCount > 0 ? matchingDoctorsCount : dept.get_doctors_count;
-  const doctorsBadgeText = getLocalizedField(dept, 'doctors_count', currentLang) || 
+  const doctorsBadgeText = getLocalizedField(dept, 'doctors_count', currentLang) ||
     (count !== undefined ? `${count} ${t('specialist_doctors')}` : t('specialist_doctors'));
 
   return (
@@ -73,18 +73,18 @@ const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
         transition: 'box-shadow 0.3s ease'
       }}
     >
-      <div 
-        style={{ 
-          position: 'absolute', 
-          top: 0, 
-          left: 0, 
-          right: 0, 
-          height: '6px', 
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: '6px',
           background: `linear-gradient(90deg, ${accentColor} 0%, ${accentColor}99 100%)`
-        }} 
+        }}
       />
 
-      <div 
+      <div
         style={{
           position: 'absolute',
           top: '-30px',
@@ -141,19 +141,19 @@ const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
         )}
 
         <p style={{ fontSize: '0.9rem', color: '#64748b', lineHeight: '1.65', margin: '0 0 1.3rem 0' }}>
-          {description?.length > 115 
-            ? `${description.substring(0, 115)}...` 
+          {description?.length > 115
+            ? `${description.substring(0, 115)}...`
             : description}
         </p>
       </div>
 
       <div>
-        <div style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: '8px', 
-          fontSize: '0.82rem', 
-          color: '#334155', 
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          fontSize: '0.82rem',
+          color: '#334155',
           fontWeight: '600',
           marginBottom: '1.25rem',
           padding: '0.65rem 0.9rem',
@@ -352,11 +352,26 @@ const DeptDoctorItem = ({ doc, accentColor }) => {
   );
 };
 
+// ডিপার্টমেন্ট ম্যাচিং হেল্পার (id, dept_id, name_en, name_bn সব ক্ষেত্রেই সঠিকভাবে কাজ করবে)
+const isSameDepartment = (dept, filterValue) => {
+  if (!dept || !filterValue || filterValue === 'all') return true;
+  const val = String(filterValue).toLowerCase().trim();
+
+  if (String(dept.id).toLowerCase() === val) return true;
+  if (dept.dept_id && String(dept.dept_id).toLowerCase().trim() === val) return true;
+  if (dept.name_en && dept.name_en.toLowerCase().trim() === val) return true;
+  if (dept.name_bn && dept.name_bn.toLowerCase().trim() === val) return true;
+  if (dept.name && String(dept.name).toLowerCase().trim() === val) return true;
+
+  return false;
+};
+
 const Departments = () => {
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language;
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const gridSectionRef = useRef(null);
 
   const [departments, setDepartments] = useState([]);
   const [doctors, setDoctors] = useState([]);
@@ -368,23 +383,25 @@ const Departments = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDept, setSelectedDept] = useState(null);
 
-  // Header বা URL থেকে ?dept=... পরিবর্তিত হলে সাথে সাথে স্টেট আপডেট করা
+  // Header বা URL থেকে ?dept=... পরিবর্তিত হলে সাথে সাথে স্টেট আপডেট ও স্মুথ স্ক্রল করা
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const currentDept = params.get('dept');
-    setSelectedDeptFilter(currentDept && currentDept !== '' ? currentDept : 'all');
+    setSelectedDeptFilter(currentDept && currentDept.trim() !== '' ? currentDept : 'all');
     setSearchQuery('');
     setSelectedDept(null);
+
+    if (currentDept && currentDept !== 'all' && gridSectionRef.current) {
+      setTimeout(() => {
+        gridSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+    }
   }, [location.search]);
 
   const handleFilterChange = (deptIdOrAll) => {
     const val = String(deptIdOrAll);
     setSelectedDeptFilter(val);
-    if (val === 'all') {
-      setSearchParams({ dept: 'all' });
-    } else {
-      setSearchParams({ dept: val });
-    }
+    setSearchParams({ dept: val });
   };
 
   // API থেকে সব ডিপার্টমেন্ট ও ডাক্তার লোড করা
@@ -462,9 +479,9 @@ const Departments = () => {
     const query = searchQuery.toLowerCase().trim();
 
     return departments.filter(d => {
-      // ১. যদি নির্দিষ্ট কোনো ডিপার্টমেন্ট সিলেক্ট করা থাকে ('all' না হয়), তবে শুধু সেই ID-টিই দেখাবে
+      // ১. যদি নির্দিষ্ট কোনো ডিপার্টমেন্ট সিলেক্ট করা থাকে ('all' না হয়), তবে শুধু সেই ডিপার্টমেন্টটিই দেখাবে
       if (selectedDeptFilter && selectedDeptFilter !== 'all') {
-        if (String(d.id) !== String(selectedDeptFilter)) {
+        if (!isSameDepartment(d, selectedDeptFilter)) {
           return false;
         }
       }
@@ -479,10 +496,10 @@ const Departments = () => {
       const deptId = (d.dept_id || '').toLowerCase();
 
       return (
-        nameEn.includes(query) || 
-        nameBn.includes(query) || 
-        tagline.includes(query) || 
-        description.includes(query) || 
+        nameEn.includes(query) ||
+        nameBn.includes(query) ||
+        tagline.includes(query) ||
+        description.includes(query) ||
         deptId.includes(query)
       );
     });
@@ -491,12 +508,12 @@ const Departments = () => {
   // বর্তমানে কোন নির্দিষ্ট ডিপার্টমেন্ট সিলেক্ট আছে কিনা তা বের করা
   const activeSingleDept = useMemo(() => {
     if (!selectedDeptFilter || selectedDeptFilter === 'all') return null;
-    return departments.find(d => String(d.id) === String(selectedDeptFilter)) || null;
+    return departments.find(d => isSameDepartment(d, selectedDeptFilter)) || null;
   }, [departments, selectedDeptFilter]);
 
   return (
     <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", overflowX: 'hidden' }}>
-      
+
       <style>{`
         @keyframes spin {
           0% { transform: rotate(0deg); }
@@ -507,24 +524,24 @@ const Departments = () => {
       `}</style>
 
       {/* Hero Header */}
-      <section style={{ 
-        background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0046AD 100%)', 
-        color: '#ffffff', 
-        padding: '5rem 1.5rem 6rem 1.5rem', 
+      <section style={{
+        background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0046AD 100%)',
+        color: '#ffffff',
+        padding: '5rem 1.5rem 6rem 1.5rem',
         textAlign: 'center',
         position: 'relative',
         overflow: 'hidden'
       }}>
         <div style={{ position: 'absolute', top: '-20%', right: '10%', width: '320px', height: '320px', background: 'rgba(56, 189, 248, 0.18)', filter: 'blur(110px)', borderRadius: '50%' }} />
         <div style={{ maxWidth: '800px', margin: '0 auto', position: 'relative', zIndex: 2 }}>
-          <motion.span 
+          <motion.span
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            style={{ 
-              backgroundColor: 'rgba(255,255,255,0.12)', 
-              padding: '0.45rem 1.25rem', 
-              borderRadius: '30px', 
-              fontSize: '0.85rem', 
+            style={{
+              backgroundColor: 'rgba(255,255,255,0.12)',
+              padding: '0.45rem 1.25rem',
+              borderRadius: '30px',
+              fontSize: '0.85rem',
               fontWeight: '600',
               border: '1px solid rgba(255,255,255,0.2)',
               display: 'inline-block',
@@ -535,23 +552,23 @@ const Departments = () => {
             {t('specialized_medical_care')}
           </motion.span>
 
-          <motion.h1 
+          <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             style={{ fontSize: 'clamp(2.2rem, 5vw, 3.2rem)', fontWeight: '800', margin: '0 0 1rem 0', letterSpacing: '-0.5px' }}
           >
-            {activeSingleDept 
-              ? getLocalizedField(activeSingleDept, 'name', currentLang) 
+            {activeSingleDept
+              ? getLocalizedField(activeSingleDept, 'name', currentLang)
               : t('our_clinical_departments')}
           </motion.h1>
 
-          <motion.p 
+          <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
             style={{ fontSize: '1.05rem', color: '#cbd5e1', lineHeight: '1.65', margin: 0 }}
           >
-            {activeSingleDept 
+            {activeSingleDept
               ? (getLocalizedField(activeSingleDept, 'tagline', currentLang) || t('dept_hero_subtitle'))
               : t('dept_hero_subtitle')}
           </motion.p>
@@ -560,11 +577,11 @@ const Departments = () => {
 
       {/* Search & Dynamic Department Filter Chips */}
       <section style={{ maxWidth: '1140px', margin: '-2.5rem auto 3rem auto', padding: '0 1.5rem', position: 'relative', zIndex: 10 }}>
-        <div style={{ 
-          backgroundColor: '#ffffff', 
-          padding: '1.35rem', 
-          borderRadius: '22px', 
-          boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.08)', 
+        <div style={{
+          backgroundColor: '#ffffff',
+          padding: '1.35rem',
+          borderRadius: '22px',
+          boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.08)',
           border: '1px solid #e2e8f0',
           display: 'flex',
           flexDirection: 'column',
@@ -573,9 +590,9 @@ const Departments = () => {
           {/* Search Box */}
           <div style={{ position: 'relative' }}>
             <FaSearch style={{ position: 'absolute', left: '1.2rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-            <input 
-              type="text" 
-              placeholder={t('search_dept_placeholder')} 
+            <input
+              type="text"
+              placeholder={t('search_dept_placeholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{
@@ -613,7 +630,7 @@ const Departments = () => {
             </button>
 
             {departments.map((dept) => {
-              const isActive = String(selectedDeptFilter) === String(dept.id);
+              const isActive = isSameDepartment(dept, selectedDeptFilter) && selectedDeptFilter !== 'all';
               const label = getLocalizedField(dept, 'name', currentLang);
               return (
                 <button
@@ -642,7 +659,7 @@ const Departments = () => {
       </section>
 
       {/* Grid Display Section */}
-      <section style={{ maxWidth: '1140px', margin: '0 auto 5rem auto', padding: '0 1.5rem' }}>
+      <section ref={gridSectionRef} style={{ maxWidth: '1140px', margin: '0 auto 5rem auto', padding: '0 1.5rem' }}>
         {/* নির্দিষ্ট ডিপার্টমেন্ট সিলেক্ট করা থাকলে ফিরে যাওয়ার বাটন */}
         {activeSingleDept && (
           <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
@@ -685,12 +702,12 @@ const Departments = () => {
             {filteredDepartments.length > 0 ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '1.8rem' }}>
                 {filteredDepartments.map((dept, index) => (
-                  <DepartmentCard 
-                    key={dept.id || dept.dept_id || index} 
-                    dept={dept} 
+                  <DepartmentCard
+                    key={dept.id || dept.dept_id || index}
+                    dept={dept}
                     index={index}
                     matchingDoctorsCount={getDoctorsForDepartment(dept).length}
-                    onSelect={setSelectedDept} 
+                    onSelect={setSelectedDept}
                   />
                 ))}
               </div>
@@ -740,32 +757,32 @@ const Departments = () => {
                 position: 'relative'
               }}
             >
-              <div 
-                style={{ 
-                  position: 'absolute', 
-                  top: 0, 
-                  left: 0, 
-                  right: 0, 
-                  height: '6px', 
-                  backgroundColor: selectedDept.color || '#0046AD' 
-                }} 
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: '6px',
+                  backgroundColor: selectedDept.color || '#0046AD'
+                }}
               />
 
-              <button 
+              <button
                 onClick={() => setSelectedDept(null)}
-                style={{ 
-                  position: 'absolute', 
-                  right: '1.3rem', 
-                  top: '1.3rem', 
-                  border: 'none', 
-                  backgroundColor: '#f1f5f9', 
-                  width: '36px', 
-                  height: '36px', 
-                  borderRadius: '50%', 
-                  cursor: 'pointer', 
-                  color: '#475569', 
-                  display: 'flex', 
-                  alignItems: 'center', 
+                style={{
+                  position: 'absolute',
+                  right: '1.3rem',
+                  top: '1.3rem',
+                  border: 'none',
+                  backgroundColor: '#f1f5f9',
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  cursor: 'pointer',
+                  color: '#475569',
+                  display: 'flex',
+                  alignItems: 'center',
                   justifyContent: 'center',
                   transition: 'background 0.2s'
                 }}
@@ -802,9 +819,9 @@ const Departments = () => {
 
               <div style={{ display: 'flex', gap: '0.8rem', marginBottom: '1.4rem', flexWrap: 'wrap' }}>
                 <span style={{ backgroundColor: '#f1f5f9', color: '#1e293b', padding: '0.45rem 0.9rem', borderRadius: '10px', fontSize: '0.82rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <FaUserMd color={selectedDept.color || '#0046AD'} /> 
-                  {selectedDeptDoctors.length > 0 
-                    ? `${selectedDeptDoctors.length} ${t('specialist_doctors')}` 
+                  <FaUserMd color={selectedDept.color || '#0046AD'} />
+                  {selectedDeptDoctors.length > 0
+                    ? `${selectedDeptDoctors.length} ${t('specialist_doctors')}`
                     : (getLocalizedField(selectedDept, 'doctors_count', currentLang) || t('specialist_doctors'))}
                 </span>
                 <span style={{ backgroundColor: '#f0fdf4', color: '#166534', padding: '0.45rem 0.9rem', borderRadius: '10px', fontSize: '0.82rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -850,10 +867,10 @@ const Departments = () => {
                 {selectedDeptDoctors.length > 0 ? (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem' }}>
                     {selectedDeptDoctors.map((doc, idx) => (
-                      <DeptDoctorItem 
-                        key={doc.id || idx} 
-                        doc={doc} 
-                        accentColor={selectedDept.color || '#0046AD'} 
+                      <DeptDoctorItem
+                        key={doc.id || idx}
+                        doc={doc}
+                        accentColor={selectedDept.color || '#0046AD'}
                       />
                     ))}
                   </div>
