@@ -13,8 +13,8 @@ import {
   FaStethoscope
 } from 'react-icons/fa';
 
-// Hardcoded IP/URL বাদ দিয়ে সরাসরি Relative Path ব্যবহার করুন
 const API_BASE_URL = process.env.REACT_APP_API_URL || "/api";
+
 // Dynamic Icon Component
 const DynamicIcon = ({ name, color, size = 28 }) => {
   const IconComponent = FaIcons[name] || FaStethoscope;
@@ -26,19 +26,24 @@ const DepartmentCard = ({ dept, index, onSelect }) => {
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language;
 
-  // Helper function for language dynamic field selection
+  // Helper function for language dynamic field selection with fallback
   const getField = (obj, fieldName) => {
     if (!obj) return '';
-    return obj[`${fieldName}_${currentLang}`] || obj[fieldName] || '';
+    if (currentLang === 'bn') {
+      return obj[`${fieldName}_bn`] || obj[`${fieldName}_en`] || obj[fieldName] || '';
+    }
+    return obj[`${fieldName}_en`] || obj[`${fieldName}_bn`] || obj[fieldName] || '';
   };
 
   const isEven = index % 2 === 0;
   const initialX = isEven ? -60 : 60;
 
-  const name = getField(dept, 'name') || dept.name;
-  const tagline = getField(dept, 'tagline') || dept.tagline;
-  const description = getField(dept, 'description') || dept.description;
-  const availability = getField(dept, 'availability') || dept.availability || t('24_7_service');
+  const name = getField(dept, 'name');
+  const tagline = getField(dept, 'tagline');
+  const description = getField(dept, 'description');
+  const availability = getField(dept, 'availability') || t('24_7_service');
+  const doctorsBadgeText = getField(dept, 'doctors_count') || 
+    (dept.get_doctors_count !== undefined ? `${dept.get_doctors_count} ${t('specialist_doctors')}` : t('specialist_doctors'));
 
   return (
     <motion.div
@@ -99,7 +104,7 @@ const DepartmentCard = ({ dept, index, onSelect }) => {
             gap: '6px'
           }}>
             <FaUserMd color={dept.color || '#0046AD'} />
-            {dept.doctors_count ? `${dept.doctors_count} ${t('specialist_doctors')}` : t('specialist_doctors')}
+            {doctorsBadgeText}
           </div>
         </div>
 
@@ -186,33 +191,36 @@ const Departments = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDept, setSelectedDept] = useState(null);
 
-  // Category choices dynamic translation
+  // Category choices with matching keywords for accurate filtering
   const categoryChoices = useMemo(() => [
-    { key: 'all', label: t('cat_all') },
-    { key: 'pediatric_surgery', label: t('cat_pediatric_surgery') },
-    { key: 'general_laparoscopic', label: t('cat_general_laparoscopic') },
-    { key: 'gynecology_obs', label: t('cat_gynecology_obs') },
-    { key: 'anesthesia_pain', label: t('cat_anesthesia_pain') },
-    { key: 'ultrasonography', label: t('cat_ultrasonography') },
-    { key: 'ophthalmology', label: t('cat_ophthalmology') },
-    { key: 'general_medicine', label: t('cat_general_medicine') },
-    { key: 'orthopedics', label: t('cat_orthopedics') },
-    { key: 'dental', label: t('cat_dental') },
-    { key: 'neurosurgery', label: t('cat_neurosurgery') },
-    { key: 'oncology', label: t('cat_oncology') },
-    { key: 'physical_medicine', label: t('cat_physical_medicine') },
-    { key: 'ent', label: t('cat_ent') },
-    { key: 'public_health', label: t('cat_public_health') },
-    { key: 'ultrasound_gynae', label: t('cat_ultrasound_gynae') }
+    { key: 'all', label: t('cat_all'), keywords: [] },
+    { key: 'pediatric_surgery', label: t('cat_pediatric_surgery'), keywords: ['pediatric', 'child', 'শিশু'] },
+    { key: 'general_laparoscopic', label: t('cat_general_laparoscopic'), keywords: ['general', 'laparoscopic', 'colorectal', 'surgery', 'সার্জারি'] },
+    { key: 'gynecology_obs', label: t('cat_gynecology_obs'), keywords: ['gynecology', 'obstetrics', 'gynae', 'গাইনি'] },
+    { key: 'anesthesia_pain', label: t('cat_anesthesia_pain'), keywords: ['anesthesia', 'pain', 'অ্যানেস্থেশিয়া'] },
+    { key: 'ultrasonography', label: t('cat_ultrasonography'), keywords: ['ultrasonography', 'sonology', 'আল্ট্রাসনোগ্রাফি'] },
+    { key: 'ophthalmology', label: t('cat_ophthalmology'), keywords: ['ophthalmology', 'eye', 'চক্ষু'] },
+    { key: 'general_medicine', label: t('cat_general_medicine'), keywords: ['medicine', 'nephrology', 'diabetes', 'cardiology', 'respiratory', 'মেডিসিন'] },
+    { key: 'orthopedics', label: t('cat_orthopedics'), keywords: ['orthopedics', 'spine', 'rheumatology', 'অর্থোপেডিক'] },
+    { key: 'dental', label: t('cat_dental'), keywords: ['dental', 'দন্ত'] },
+    { key: 'neurosurgery', label: t('cat_neurosurgery'), keywords: ['neurosurgery', 'neuro', 'নিউরো'] },
+    { key: 'oncology', label: t('cat_oncology'), keywords: ['oncology', 'cancer', 'ক্যান্সার'] },
+    { key: 'physical_medicine', label: t('cat_physical_medicine'), keywords: ['physical', 'rehabilitation', 'ফিজিক্যাল'] },
+    { key: 'ent', label: t('cat_ent'), keywords: ['ent', 'ear', 'nose', 'throat', 'নাক'] },
+    { key: 'public_health', label: t('cat_public_health'), keywords: ['public_health', 'public health', 'পাবলিক হেলথ'] },
+    { key: 'ultrasound_gynae', label: t('cat_ultrasound_gynae'), keywords: ['ultrasound_gynae', 'ultrasound & gynecology', 'ultrasound gynecology'] }
   ], [t]);
 
-  // Dynamic helper function
+  // Dynamic helper function with fallback
   const getField = (obj, fieldName) => {
     if (!obj) return '';
-    return obj[`${fieldName}_${currentLang}`] || obj[fieldName] || '';
+    if (currentLang === 'bn') {
+      return obj[`${fieldName}_bn`] || obj[`${fieldName}_en`] || obj[fieldName] || '';
+    }
+    return obj[`${fieldName}_en`] || obj[`${fieldName}_bn`] || obj[fieldName] || '';
   };
 
-  // Fetch Departments Data
+  // Fetch All Departments Once
   useEffect(() => {
     const controller = new AbortController();
     const fetchDepartments = async () => {
@@ -220,11 +228,7 @@ const Departments = () => {
         setLoading(true);
         setError(null);
 
-        const url = selectedCategory === 'all'
-          ? `${API_BASE_URL}/departments/`
-          : `${API_BASE_URL}/departments/?category=${selectedCategory}`;
-
-        const response = await fetch(url, { signal: controller.signal });
+        const response = await fetch(`${API_BASE_URL}/departments/`, { signal: controller.signal });
         if (!response.ok) throw new Error(`${t('error_loading')} Status: ${response.status}`);
 
         const data = await response.json();
@@ -241,22 +245,48 @@ const Departments = () => {
 
     fetchDepartments();
     return () => controller.abort();
-  }, [selectedCategory, t]);
+  }, [t]);
 
-  // Search Filter
+  // Category + Search Filter (Instant & Exact)
   const filteredDepartments = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
-    if (!query) return departments;
+    const selectedCatObj = categoryChoices.find(c => c.key === selectedCategory);
 
     return departments.filter(d => {
-      const name = getField(d, 'name').toLowerCase();
+      const catField = (d.category || '').toLowerCase();
+      const nameEn = (d.name_en || d.name || '').toLowerCase();
+      const nameBn = (d.name_bn || '').toLowerCase();
+
+      // ১. ক্যাটাগরি ফিল্টার চেক
+      if (selectedCategory !== 'all') {
+        const keywords = selectedCatObj?.keywords || [selectedCategory.toLowerCase()];
+        const matchesCat = 
+          catField === selectedCategory.toLowerCase() ||
+          keywords.some(kw => 
+            catField.includes(kw.toLowerCase()) || 
+            nameEn.includes(kw.toLowerCase()) || 
+            nameBn.includes(kw.toLowerCase())
+          );
+
+        if (!matchesCat) return false;
+      }
+
+      // ২. সার্চ বক্স ফিল্টার চেক
+      if (!query) return true;
+
       const tagline = getField(d, 'tagline').toLowerCase();
       const description = getField(d, 'description').toLowerCase();
       const deptId = (d.dept_id || '').toLowerCase();
 
-      return name.includes(query) || tagline.includes(query) || description.includes(query) || deptId.includes(query);
+      return (
+        nameEn.includes(query) || 
+        nameBn.includes(query) || 
+        tagline.includes(query) || 
+        description.includes(query) || 
+        deptId.includes(query)
+      );
     });
-  }, [departments, searchQuery, currentLang]);
+  }, [departments, selectedCategory, searchQuery, currentLang, categoryChoices]);
 
   return (
     <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", overflowX: 'hidden' }}>
@@ -495,7 +525,9 @@ const Departments = () => {
 
               <div style={{ display: 'flex', gap: '0.8rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
                 <span style={{ backgroundColor: '#f1f5f9', color: '#334155', padding: '0.4rem 0.8rem', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <FaUserMd color={selectedDept.color} /> {selectedDept.doctors_count ? `${selectedDept.doctors_count} ${t('specialist_doctors')}` : t('specialist_doctors')}
+                  <FaUserMd color={selectedDept.color} /> 
+                  {getField(selectedDept, 'doctors_count') || 
+                    (selectedDept.get_doctors_count !== undefined ? `${selectedDept.get_doctors_count} ${t('specialist_doctors')}` : t('specialist_doctors'))}
                 </span>
                 <span style={{ backgroundColor: '#f1f5f9', color: '#334155', padding: '0.4rem 0.8rem', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <FaClock color="#10b981" /> {getField(selectedDept, 'availability') || t('24_7_service')}

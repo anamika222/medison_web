@@ -1,0 +1,39 @@
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+<div style="max-width: 700px; margin: 30px auto; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 1px solid #e2e8f0;">
+    
+    <!-- Title & Subtitle -->
+    <h2 style="color: #007A3D; font-weight: 800; margin-bottom: 5px; font-size: 22px;">
+        📊 Bulk Medical Reports Upload
+    </h2>
+    <p style="color: #64748b; font-size: 13.5px; margin-bottom: 25px; line-height: 1.5;">
+        একসাথে একাধিক রোগীর মেডিকেল রিপোর্ট (Excel) এবং PDF (ZIP) ফাইল আপলোড করুন। যেকোনো একটি বা উভয় ফাইল আপলোড করা যাবে।
+    </p>
+
+    <!-- Upload Form -->
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        <div style="margin-bottom: 25px; line-height: 2.2; color: #334155; font-weight: 600;">
+            {{ form.as_p }}
+        </div>
+
+        <button type="submit" style="background: #007A3D; color: white; padding: 12px 28px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 15px; width: 100%; transition: background 0.3s ease;">
+            🚀 Start Bulk Import / ইমপোর্ট শুরু করুন
+        </button>
+    </form>
+
+    <!-- Instructions Notice Box -->
+    <div style="margin-top: 30px; padding: 18px; background-color: #f8fafc; border-left: 4px solid #007A3D; border-radius: 6px; font-size: 13px; color: #475569; line-height: 1.6;">
+        <h4 style="margin: 0 0 8px 0; color: #0f172a; font-size: 14px; font-weight: 700;">📌 আপলোড নির্দেশিকা:</h4>
+        <ul style="margin: 0; padding-left: 18px;">
+            <li><strong>Excel ফাইল:</strong> রোগীর তথ্য যেমন `patient_id`, `mobile_number`, `patient_name_en`, `test_name_en`, `pdf_file_name` কলামগুলো থাকতে হবে।</li>
+            <li><strong>ZIP ফাইল:</strong> সকল রোগীর PDF রিপোর্টগুলো একসাথে ZIP করে আপলোড করুন। PDF ফাইলের নাম Excel-এর `pdf_file_name` এর সাথে মিল থাকতে হবে।</li>
+            <li><strong>শুধু Excel:</strong> নতুন রোগীর তথ্য তৈরি বা আপডেট হবে।</li>
+            <li><strong>শুধু ZIP:</strong> PDF ফাইলের নাম Patient ID (যেমন: <code>P-1001.pdf</code>) অনুযায়ী বিদ্যমান রোগীর রেকর্ডে সংযুক্ত হবে।</li>
+        </ul>
+    </div>
+
+</div>
+{% endblock %}

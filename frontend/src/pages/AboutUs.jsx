@@ -26,24 +26,45 @@ const AboutUs = () => {
 
   // Django API Data State
   const [aboutData, setAboutData] = useState(null);
+  const [committeeMembers, setCommitteeMembers] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // ১. Django API থেকে ডাটা লোড করা
+  // ১. Django API থেকে ডাটা লোড করা (About Us + Committee Members)
   useEffect(() => {
-    fetch('/api/about-us-data/')
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          setAboutData(data[0] || {});
-        } else {
-          setAboutData(data);
+    const fetchAllData = async () => {
+      try {
+        const [aboutRes, committeeRes] = await Promise.allSettled([
+          fetch('/api/about-us-data/'),
+          fetch('/api/committee/')
+        ]);
+
+        let parsedAbout = {};
+        if (aboutRes.status === 'fulfilled' && aboutRes.value.ok) {
+          const data = await aboutRes.value.json();
+          parsedAbout = Array.isArray(data) ? (data[0] || {}) : data;
+          setAboutData(parsedAbout);
         }
-        setLoading(false);
-      })
-      .catch((err) => {
+
+        // নতুন /api/committee/ এন্ডপয়েন্ট থেকে ডাটা থাকলে সেটি নেবে, নাহলে aboutData.executives নেবে
+        if (committeeRes.status === 'fulfilled' && committeeRes.value.ok) {
+          const commData = await committeeRes.value.json();
+          const list = Array.isArray(commData) ? commData : (commData.results || []);
+          if (list.length > 0) {
+            setCommitteeMembers(list);
+          } else if (Array.isArray(parsedAbout.executives)) {
+            setCommitteeMembers(parsedAbout.executives);
+          }
+        } else if (Array.isArray(parsedAbout.executives)) {
+          setCommitteeMembers(parsedAbout.executives);
+        }
+      } catch (err) {
         console.error("Error fetching about data:", err);
+      } finally {
         setLoading(false);
-      });
+      }
+    };
+
+    fetchAllData();
   }, []);
 
   // URL Hash অনুযায়ী নির্দিষ্ট সেকশনে স্মুথ স্ক্রোল করা
@@ -73,10 +94,13 @@ const AboutUs = () => {
     }
   };
 
-  // ডাইনামিক ফিল্ড রিডার (API ডাটাতে যদি title_bn / title_en থাকে)
+  // ডাইনামিক ফিল্ড রিডার (Fallback সহ: বর্তমান ভাষায় না থাকলে অন্য ভাষা দেখাবে)
   const getField = (obj, fieldName) => {
     if (!obj) return '';
-    return obj[`${fieldName}_${currentLang}`] || obj[fieldName] || '';
+    if (currentLang === 'bn') {
+      return obj[`${fieldName}_bn`] || obj[`${fieldName}_en`] || obj[fieldName] || '';
+    }
+    return obj[`${fieldName}_en`] || obj[`${fieldName}_bn`] || obj[fieldName] || '';
   };
 
   if (loading) {
@@ -88,16 +112,17 @@ const AboutUs = () => {
   }
 
   // ModelViewSet অনুযায়ী ডাটা হ্যান্ডেলিং
-  const { overview, stats, executives, timeline } = aboutData || {};
-  
+  const { overview, stats, timeline } = aboutData || {};
   
   const overviewTitle = getField(overview, 'title') || getField(aboutData, 'title') || t('who_we_are_title');
   const overviewSubtitle = getField(overview, 'subtitle') || getField(aboutData, 'subtitle') || t('who_we_are_subtitle');
   const featuresList = overview?.features || aboutData?.features;
-  const whoWeAreImage = overview?.who_we_are_image || aboutData?.who_we_are_image;
 
   // Hero Section Image
   const heroBgImage = aboutData?.hero_bg_image || overview?.hero_bg_image || "https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?q=80&w=1600&auto=format&fit=crop";
+
+  // অ্যাডমিন প্যানেলের Order অনুযায়ী কমিটির সদস্যদের সর্ট করা
+  const sortedCommittee = [...committeeMembers].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
   return (
     <div style={{ backgroundColor: '#F8FAFC', color: '#1E293B', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
@@ -273,7 +298,7 @@ const AboutUs = () => {
       {/* Main Container */}
       <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '4rem 1.5rem' }}>
         
-        {/* 1. Who We Are + Full Width Video */}
+        {/* 1. Who We Are */}
         <section id="who-we-are" style={{ scrollMarginTop: '140px', marginBottom: '5rem' }}>
           <div style={{ maxWidth: '850px', margin: '0 auto 3rem auto', textAlign: 'center' }}>
             <span style={{ color: '#E31B23', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
@@ -294,7 +319,6 @@ const AboutUs = () => {
               ))}
             </div>
           </div>
-
         </section>
 
         {/* 2. Message of Chairman */}
@@ -394,7 +418,7 @@ const AboutUs = () => {
           </div>
         </section>
 
-        {/* 5. Executive Committee */}
+        {/* 5. Executive / Management Committee */}
         <section id="executive-committee" style={{ scrollMarginTop: '140px' }}>
           <div style={{ textAlign: 'center', marginBottom: '3.5rem' }}>
             <span style={{ color: '#E31B23', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', fontSize: '0.85rem' }}>
@@ -405,23 +429,37 @@ const AboutUs = () => {
             </h2>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '2rem' }}>
-            {executives?.map((person) => (
-              <div key={person.id} className="glass-card" style={{ overflow: 'hidden', textAlign: 'center', background: '#ffffff' }}>
-                <img src={person.image} alt={person.name} style={{ width: '100%', height: '260px', objectFit: 'cover' }} />
-                <div style={{ padding: '1.5rem' }}>
-                  <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: '800', color: '#0F172A' }}>
-                    {getField(person, 'name')}
-                  </h4>
-                  <p style={{ margin: '4px 0 2px 0', color: '#0046AD', fontSize: '0.88rem', fontWeight: '700' }}>
-                    {getField(person, 'role')}
-                  </p>
-                  <p style={{ margin: 0, color: '#94A3B8', fontSize: '0.8rem' }}>
-                    {getField(person, 'qualifications')}
-                  </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '2rem' }}>
+            {sortedCommittee.map((person) => {
+              const memberName = getField(person, 'name');
+              const memberRole = getField(person, 'role');
+              const memberIntro = getField(person, 'bio') || getField(person, 'qualifications');
+
+              return (
+                <div key={person.id} className="glass-card" style={{ overflow: 'hidden', textAlign: 'center', background: '#ffffff', display: 'flex', flexDirection: 'column' }}>
+                  <img 
+                    src={person.image || 'https://via.placeholder.com/300x260?text=Member'} 
+                    alt={memberName} 
+                    style={{ width: '100%', height: '260px', objectFit: 'cover' }} 
+                  />
+                  <div style={{ padding: '1.5rem', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: '800', color: '#0F172A' }}>
+                        {memberName}
+                      </h4>
+                      <p style={{ margin: '6px 0 8px 0', color: '#0046AD', fontSize: '0.88rem', fontWeight: '700' }}>
+                        {memberRole}
+                      </p>
+                      {memberIntro && (
+                        <p style={{ margin: '8px 0 0 0', color: '#64748B', fontSize: '0.85rem', lineHeight: 1.6, whiteSpace: 'pre-line' }}>
+                          {memberIntro}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
 

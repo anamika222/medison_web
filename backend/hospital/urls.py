@@ -2,6 +2,7 @@ from django.urls import path
 from .views import (
     AboutPageDataAPIView,
     BannerSlideListAPIView,
+    CommitteeMemberListView,
     DepartmentListAPIView,
     SearchReportAPIView,
     SpecialtyListAPIView,
@@ -20,6 +21,7 @@ from .views import (
 urlpatterns = [
     # About Us, Stats & Banner APIs
     path('about-us-data/', AboutPageDataAPIView.as_view(), name='about-us-data'),
+    path('committee/', CommitteeMemberListView.as_view(), name='committee-list'),
     path('banner-slides/', BannerSlideListAPIView.as_view(), name='banner-slide-list'),
     path('stats/', HospitalStatListAPIView.as_view(), name='stat-list'),
 
@@ -44,4 +46,6 @@ urlpatterns = [
     path('categories/', CategoryListView.as_view(), name='category-list'),
     path('tests/', MedicalTestListView.as_view(), name='test-list'),
     path('tests/<int:pk>/', MedicalTestDetailView.as_view(), name='test-detail'),
+    
+
 ]

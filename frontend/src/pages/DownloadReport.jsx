@@ -8,37 +8,39 @@ import {
     FaFlask, 
     FaSpinner, 
     FaCheckCircle, 
-    FaExclamationCircle 
+    FaExclamationCircle,
+    FaUserMd
 } from 'react-icons/fa';
 
 const DownloadReport = () => {
-    const { t, i18n } = useTranslation();
+    const { i18n } = useTranslation();
     const isBn = i18n.language === 'bn';
 
     const [patientId, setPatientId] = useState('');
     const [loading, setLoading] = useState(false);
-    const [reportData, setReportData] = useState(null);
+    const [reportsList, setReportsList] = useState([]); // 🟢 একাধিক রিপোর্ট রাখার জন্য অ্যারে
     const [error, setError] = useState('');
 
-    // Dynamic API Base URL Configuration (Ensure no trailing slash)
-    const rawBaseUrl = process.env.REACT_APP_API_URL || '/api';
+    // Dynamic API Base URL Configuration
+    const rawBaseUrl = process.env.REACT_APP_API_URL || 'http://127.0.0.1:8000/api';
     const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
-    const MEDIA_BASE = (process.env.REACT_APP_MEDIA_URL || '').replace(/\/+$/, '');
+    const MEDIA_BASE = (process.env.REACT_APP_MEDIA_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
+
     // Live backend API call handleSearch
     const handleSearch = async (e) => {
         e.preventDefault();
         
         if (!patientId.trim()) {
-            setError(isBn ? 'দয়া করে আপনার পেশেন্ট আইডি বা মোবাইল নম্বর দিন' : 'Please enter your Patient ID or Mobile Number');
+            setError(isBn ? 'দয়া করে আপনার পেশেন্ট আইডি বা মোবাইল নম্বর দিন' : 'Please enter your Patient ID or Mobile Number');
             return;
         }
 
         setError('');
         setLoading(true);
-        setReportData(null);
+        setReportsList([]);
 
         try {
-            // Django URL Endpoint matching: /api/search-report/
+            // Django Endpoint: /api/search-report/?query=P-1001
             const requestUrl = `${API_BASE_URL}/search-report/?query=${encodeURIComponent(patientId.trim())}`;
             
             const response = await fetch(requestUrl, {
@@ -52,19 +54,23 @@ const DownloadReport = () => {
             const data = await response.json();
 
             if (response.ok) {
-                // Return multi-result or first report match
-                const result = Array.isArray(data) ? data[0] : data;
-                setReportData(result);
+                // 🟢 যদি রেজাল্ট অ্যারে হয় তবে পুরোটা সেট করা, না হলে অ্যারেতে রূপান্তর করা
+                const results = Array.isArray(data) ? data : [data];
+                if (results.length === 0) {
+                    setError(isBn ? 'কোনো রিপোর্ট পাওয়া যায়নি! সঠিক আইডি দিন।' : 'No report found! Please enter a valid ID.');
+                } else {
+                    setReportsList(results);
+                }
             } else {
                 const errorMsg = isBn 
-                    ? (data.error_bn || 'কোনো রিপোর্ট পাওয়া যায়নি! সঠিক আইডি দিন।') 
-                    : (data.error_en || 'No report found! Please enter a valid ID.');
+                    ? (data.error_bn || data.detail || 'কোনো রিপোর্ট পাওয়া যায়নি! সঠিক আইডি দিন।') 
+                    : (data.error_en || data.detail || 'No report found! Please enter a valid ID.');
                 setError(errorMsg);
             }
         } catch (err) {
             console.error('API Error:', err);
             setError(isBn 
-                ? 'সার্ভার সংযোগে সমস্যা হয়েছে! সার্ভার সচল আছে কিনা তা চেক করুন।' 
+                ? 'সার্ভার সংযোগে সমস্যা হয়েছে! সার্ভার সচল আছে কিনা তা চেক করুন।' 
                 : 'Failed to connect to the server! Please try again later.');
         } finally {
             setLoading(false);
@@ -91,7 +97,7 @@ const DownloadReport = () => {
             padding: '2rem 1rem',
             fontFamily: "'Segoe UI', Roboto, sans-serif"
         }}>
-            {/* Inline dynamic animation CSS */}
+            {/* Dynamic CSS */}
             <style>{`
                 @keyframes pulseGlow {
                     0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
@@ -128,15 +134,11 @@ const DownloadReport = () => {
                     transform: translateY(-2px);
                     box-shadow: 0 8px 20px rgba(16, 185, 129, 0.35);
                 }
-                .search-btn:disabled {
-                    opacity: 0.7;
-                    cursor: not-allowed;
-                }
                 .download-action-btn {
                     background: linear-gradient(135deg, #0046AD 0%, #1D4ED8 100%);
                     color: white;
                     text-decoration: none;
-                    padding: 0.8rem 1.5rem;
+                    padding: 0.7rem 1.2rem;
                     border-radius: 8px;
                     font-weight: 600;
                     display: inline-flex;
@@ -144,6 +146,7 @@ const DownloadReport = () => {
                     gap: 8px;
                     transition: all 0.3s ease;
                     animation: pulseGlow 2s infinite;
+                    font-size: 0.9rem;
                 }
                 .download-action-btn:hover {
                     transform: scale(1.03);
@@ -152,7 +155,7 @@ const DownloadReport = () => {
             `}</style>
 
             <div style={{
-                maxWidth: '650px',
+                maxWidth: '680px',
                 width: '100%',
                 backgroundColor: 'rgba(255, 255, 255, 0.95)',
                 backdropFilter: 'blur(10px)',
@@ -190,17 +193,13 @@ const DownloadReport = () => {
 
                 {/* Search Form */}
                 <form onSubmit={handleSearch} style={{ marginBottom: '1.5rem' }}>
-                    <div style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '1rem'
-                    }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                         <div style={{ position: 'relative' }}>
                             <input
                                 type="text"
                                 value={patientId}
                                 onChange={(e) => setPatientId(e.target.value)}
-                                placeholder={isBn ? 'পেশেন্ট আইডি / মোবাইল নম্বর (যেমন: 1234)' : 'Patient ID / Mobile No (e.g. 1234)'}
+                                placeholder={isBn ? 'পেশেন্ট আইডি / মোবাইল নম্বর (যেমন: P-1001 / 01700...)' : 'Patient ID / Mobile No (e.g. P-1001 / 01700...)'}
                                 style={{
                                     width: '100%',
                                     padding: '1rem 1rem 1rem 3rem',
@@ -257,73 +256,101 @@ const DownloadReport = () => {
                     </div>
                 )}
 
-                {/* Report Details Card */}
-                {reportData && (
-                    <div className="report-card" style={{
-                        backgroundColor: '#F8FAFC',
-                        borderRadius: '15px',
-                        padding: '1.5rem',
-                        border: '1px solid #E2E8F0',
-                        boxShadow: '0 4px 12px rgba(0,0,0,0.03)'
-                    }}>
-                        <div style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            borderBottom: '1px solid #E2E8F0',
-                            paddingBottom: '0.8rem',
-                            marginBottom: '1rem'
-                        }}>
-                            <span style={{
-                                color: '#10B981',
-                                backgroundColor: '#D1FAE5',
-                                padding: '4px 12px',
-                                borderRadius: '20px',
-                                fontSize: '0.8rem',
-                                fontWeight: 700,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '5px'
-                            }}>
-                                <FaCheckCircle /> {reportData.status_text || reportData.status || (isBn ? 'প্রস্তুত' : 'Ready')}
-                            </span>
-                            <span style={{ fontSize: '0.85rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                                <FaCalendarAlt /> {reportData.report_date || reportData.date || 'N/A'}
-                            </span>
-                        </div>
+                {/* Report Details Cards (একাধিক রিপোর্ট সাপোর্ট সহ) */}
+                {reportsList.length > 0 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
+                        {reportsList.map((report, idx) => {
+                            // 🟢 ভাষার উপর নির্ভর করে ডায়নামিক টেক্সট নির্ধারণ
+                            const patientName = isBn ? (report.patient_name_bn || report.patient_name_en) : (report.patient_name_en || report.patient_name_bn);
+                            const testName = isBn ? (report.test_name_bn || report.test_name_en) : (report.test_name_en || report.test_name_bn);
+                            const doctorName = isBn ? (report.doctor_name_bn || report.doctor_name_en) : (report.doctor_name_en || report.doctor_name_bn);
 
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.8rem', marginBottom: '1.5rem' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#334155' }}>
-                                <FaUserCheck style={{ color: '#0046AD' }} />
-                                <div>
-                                    <small style={{ color: '#64748b', display: 'block' }}>{isBn ? 'রোগীর নাম' : 'Patient Name'}</small>
-                                    <strong>{reportData.patient_name || reportData.patientName || 'N/A'}</strong>
+                            return (
+                                <div key={idx} className="report-card" style={{
+                                    backgroundColor: '#F8FAFC',
+                                    borderRadius: '15px',
+                                    padding: '1.5rem',
+                                    border: '1px solid #E2E8F0',
+                                    boxShadow: '0 4px 12px rgba(0,0,0,0.03)'
+                                }}>
+                                    <div style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        borderBottom: '1px solid #E2E8F0',
+                                        paddingBottom: '0.8rem',
+                                        marginBottom: '1rem'
+                                    }}>
+                                        <span style={{
+                                            color: '#10B981',
+                                            backgroundColor: '#D1FAE5',
+                                            padding: '4px 12px',
+                                            borderRadius: '20px',
+                                            fontSize: '0.8rem',
+                                            fontWeight: 700,
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '5px'
+                                        }}>
+                                            <FaCheckCircle /> {report.status || (isBn ? 'প্রস্তুত' : 'Ready')}
+                                        </span>
+                                        <span style={{ fontSize: '0.85rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                            <FaCalendarAlt /> {report.report_date || 'N/A'}
+                                        </span>
+                                    </div>
+
+                                    <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '0.8rem', marginBottom: '1.2rem' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#334155' }}>
+                                            <FaUserCheck style={{ color: '#0046AD' }} />
+                                            <div>
+                                                <small style={{ color: '#64748b', display: 'block' }}>{isBn ? 'রোগীর নাম' : 'Patient Name'}</small>
+                                                <strong>{patientName || 'N/A'} (ID: {report.patient_id})</strong>
+                                            </div>
+                                        </div>
+
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#334155' }}>
+                                            <FaFlask style={{ color: '#0046AD' }} />
+                                            <div>
+                                                <small style={{ color: '#64748b', display: 'block' }}>{isBn ? 'পরীক্ষার নাম' : 'Test Name'}</small>
+                                                <strong>{testName || 'N/A'}</strong>
+                                            </div>
+                                        </div>
+
+                                        {doctorName && (
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#334155' }}>
+                                                <FaUserMd style={{ color: '#0046AD' }} />
+                                                <div>
+                                                    <small style={{ color: '#64748b', display: 'block' }}>{isBn ? 'রেফার্ড ডাক্তার' : 'Referred Doctor'}</small>
+                                                    <span>{doctorName}</span>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div style={{ textAlign: 'center', paddingTop: '0.5rem' }}>
+                                        {report.pdf_file ? (
+                                            <a 
+                                                href={getPdfUrl(report.pdf_file)} 
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                download
+                                                className="download-action-btn"
+                                            >
+                                                <FaFileDownload />
+                                                {isBn ? 'পিডিএফ রিপোর্ট ডাউনলোড করুন' : 'Download PDF Report'}
+                                            </a>
+                                        ) : (
+                                            <span style={{ color: '#EF4444', fontSize: '0.85rem', fontWeight: 600 }}>
+                                                {isBn ? 'পিডিএফ রিপোর্ট ফাইল পাওয়া যায়নি' : 'PDF File Not Available'}
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
-                            </div>
-
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#334155' }}>
-                                <FaFlask style={{ color: '#0046AD' }} />
-                                <div>
-                                    <small style={{ color: '#64748b', display: 'block' }}>{isBn ? 'পরীক্ষার নাম' : 'Test Name'}</small>
-                                    <strong>{reportData.test_name || reportData.testName || 'N/A'}</strong>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div style={{ textAlign: 'center' }}>
-                            <a 
-                                href={getPdfUrl(reportData.pdf_file || reportData.file)} 
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                download
-                                className="download-action-btn"
-                            >
-                                <FaFileDownload />
-                                {isBn ? 'পিডিএফ রিপোর্ট ডাউনলোড করুন' : 'Download PDF Report'}
-                            </a>
-                        </div>
+                            );
+                        })}
                     </div>
                 )}
+
             </div>
         </div>
     );

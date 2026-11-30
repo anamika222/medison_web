@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { 
   FaSearch, 
   FaCalendarAlt, 
-  FaPhoneAlt, 
   FaClock, 
   FaTimes, 
   FaPaperPlane, 
@@ -27,13 +26,23 @@ import {
   FaGlobe
 } from 'react-icons/fa';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || "/api"; // Default to "/api" if not set in environment variables
+const API_BASE_URL = process.env.REACT_APP_API_URL || "/api";
 
 const INITIAL_FORM_STATE = { name: '', phone: '', date: '', time: '' };
 
+// ভাষা অনুযায়ী সঠিক ফিল্ড বেছে নেওয়ার হেল্পার ফাংশন (Fallback সহ)
+const getLocalizedField = (obj, fieldBase, lang) => {
+  if (!obj) return '';
+  if (lang === 'bn') {
+    return obj[`${fieldBase}_bn`] || obj[`${fieldBase}_en`] || obj[fieldBase] || '';
+  }
+  return obj[`${fieldBase}_en`] || obj[`${fieldBase}_bn`] || obj[fieldBase] || '';
+};
+
 // 3D Tilt Doctor Card Component + Scroll Entrance Animation
 const DoctorCard3D = ({ doc, index, setSelectedDoctor }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
   const x = useMotionValue(0);
   const y = useMotionValue(0);
 
@@ -57,11 +66,21 @@ const DoctorCard3D = ({ doc, index, setSelectedDoctor }) => {
     y.set(0);
   };
 
-  const specialtyName = typeof doc.specialty === 'object' ? doc.specialty?.name : doc.specialty;
+  // API-এর আসল ফিল্ডগুলোর সাথে ম্যাপিং
+  const doctorName = getLocalizedField(doc, 'name', lang);
+  const doctorDegrees = getLocalizedField(doc, 'degrees', lang);
+  const doctorPosition = getLocalizedField(doc, 'position', lang);
+  const doctorHospital = getLocalizedField(doc, 'hospital', lang);
+  const chamberTime = getLocalizedField(doc, 'chamber_day_time', lang);
+
+  const specialtyName = getLocalizedField(doc, 'specialty_name', lang) ||
+    (typeof doc.specialty === 'object' ? getLocalizedField(doc.specialty, 'name', lang) : '');
   
-  const departmentNames = Array.isArray(doc.departments) 
-    ? doc.departments.map(d => typeof d === 'object' ? d.name : d).filter(Boolean)
-    : (doc.departments ? [typeof doc.departments === 'object' ? doc.departments.name : doc.departments] : []);
+  const departmentNames = Array.isArray(doc.departments_detail)
+    ? doc.departments_detail.map(d => getLocalizedField(d, 'name', lang)).filter(Boolean)
+    : (Array.isArray(doc.departments) 
+        ? doc.departments.map(d => typeof d === 'object' ? getLocalizedField(d, 'name', lang) : '').filter(Boolean)
+        : []);
 
   const isEven = index % 2 === 0;
   const initialX = isEven ? -60 : 60;
@@ -107,7 +126,7 @@ const DoctorCard3D = ({ doc, index, setSelectedDoctor }) => {
             <div style={{ position: 'relative', flexShrink: 0 }}>
               <img 
                 src={doc.image || 'https://via.placeholder.com/130'} 
-                alt={doc.name} 
+                alt={doctorName} 
                 style={{ 
                   width: '110px', 
                   height: '110px', 
@@ -133,12 +152,12 @@ const DoctorCard3D = ({ doc, index, setSelectedDoctor }) => {
 
             <div style={{ flex: 1 }}>
               <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#0f172a', margin: '0 0 4px 0', lineHeight: '1.3' }}>
-                {doc.name}
+                {doctorName}
               </h3>
 
-              {doc.position && (
+              {doctorPosition && (
                 <div style={{ fontSize: '0.82rem', color: '#475569', fontWeight: '600', marginBottom: '6px' }}>
-                  {doc.position}
+                  {doctorPosition}
                 </div>
               )}
 
@@ -163,14 +182,14 @@ const DoctorCard3D = ({ doc, index, setSelectedDoctor }) => {
           {/* Credentials & Specific Departments */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.88rem', color: '#64748b', marginBottom: '1.2rem', transform: 'translateZ(20px)' }}>
             
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', whiteSpace: 'pre-line' }}>
               <FaGraduationCap color="#0d9488" size={16} style={{ marginTop: '3px', flexShrink: 0 }} />
-              <span>{doc.degrees || t('qualificationsNA')}</span>
+              <span>{doctorDegrees || t('qualificationsNA')}</span>
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <FaHospital color="#0d9488" size={16} style={{ flexShrink: 0 }} />
-              <span>{doc.hospital || t('na')}</span>
+              <span>{doctorHospital || t('na')}</span>
             </div>
 
             {departmentNames.length > 0 && (
@@ -203,8 +222,8 @@ const DoctorCard3D = ({ doc, index, setSelectedDoctor }) => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', color: '#0f172a', marginBottom: '4px' }}>
               <FaClock color="#0d9488" /> {t('chamberSchedule')}:
             </div>
-            <div style={{ color: '#334155', fontWeight: '500' }}>
-              {doc.chamber_day_time || t('everydaySchedule')}
+            <div style={{ color: '#334155', fontWeight: '500', whiteSpace: 'pre-line' }}>
+              {chamberTime || t('everydaySchedule')}
             </div>
           </div>
         </div>
@@ -242,6 +261,7 @@ const DoctorCard3D = ({ doc, index, setSelectedDoctor }) => {
 
 const Doctors = () => {
   const { t, i18n } = useTranslation();
+  const lang = i18n.language;
 
   const [doctorsData, setDoctorsData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -257,24 +277,24 @@ const Doctors = () => {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState(null);
 
-  // ১৫টি ডিপার্টমেন্টের তালিকা
+  // ১৫টি ডিপার্টমেন্টের তালিকা ও ফিল্টারিং কিওয়ার্ড
   const DEPARTMENTS_LIST = useMemo(() => [
-    { name: 'All', labelKey: 'dept_all', rawLabel: 'All Departments', icon: <FaUserMd /> },
-    { name: 'Pediatric Surgery', labelKey: 'dept_pediatric_surgery', rawLabel: 'Pediatric & General Surgery', icon: <FaBaby /> },
-    { name: 'General Surgery', labelKey: 'dept_general_surgery', rawLabel: 'General, Laparoscopic & Colorectal Surgery', icon: <FaProcedures /> },
-    { name: 'Gynecology', labelKey: 'dept_gynecology', rawLabel: 'Gynecology & Obstetrics', icon: <FaUserMd /> },
-    { name: 'Anesthesia', labelKey: 'dept_anesthesia', rawLabel: 'Anesthesia & Pain Management', icon: <FaStethoscope /> },
-    { name: 'Ultrasonography', labelKey: 'dept_ultrasonography', rawLabel: 'Ultrasonography & Sonology', icon: <FaStethoscope /> },
-    { name: 'Ophthalmology', labelKey: 'dept_ophthalmology', rawLabel: 'Ophthalmology (Eye)', icon: <FaEye /> },
-    { name: 'Medicine', labelKey: 'dept_medicine', rawLabel: 'Medicine, Nephrology, Diabetes, Cardiology & Respiratory', icon: <FaHeartbeat /> },
-    { name: 'Orthopedics', labelKey: 'dept_orthopedics', rawLabel: 'Orthopedics, Spine & Rheumatology', icon: <FaBone /> },
-    { name: 'Dental', labelKey: 'dept_dental', rawLabel: 'Dental Care', icon: <FaTeeth /> },
-    { name: 'Neurosurgery', labelKey: 'dept_neurosurgery', rawLabel: 'Neurosurgery', icon: <FaBrain /> },
-    { name: 'Oncology', labelKey: 'dept_oncology', rawLabel: 'Oncology (Cancer Care)', icon: <FaUserMd /> },
-    { name: 'Physical Medicine', labelKey: 'dept_physical_medicine', rawLabel: 'Physical Medicine & Rehabilitation', icon: <FaProcedures /> },
-    { name: 'ENT', labelKey: 'dept_ent', rawLabel: 'ENT (Ear, Nose & Throat)', icon: <FaUserMd /> },
-    { name: 'Public Health', labelKey: 'dept_public_health', rawLabel: 'Public Health & Experienced Medicine', icon: <FaStethoscope /> },
-    { name: 'Ultrasound Gynecology', labelKey: 'dept_ultrasound_gynecology', rawLabel: 'Ultrasound & Gynecology', icon: <FaUserMd /> }
+    { name: 'All', labelKey: 'dept_all', keywords: [], icon: <FaUserMd /> },
+    { name: 'Pediatric Surgery', labelKey: 'dept_pediatric_surgery', keywords: ['pediatric', 'child', 'শিশু'], icon: <FaBaby /> },
+    { name: 'General Surgery', labelKey: 'dept_general_surgery', keywords: ['general surgery', 'laparoscopic', 'colorectal', 'সার্জারি'], icon: <FaProcedures /> },
+    { name: 'Gynecology', labelKey: 'dept_gynecology', keywords: ['gynecology', 'obstetrics', 'গাইনি'], icon: <FaUserMd /> },
+    { name: 'Anesthesia', labelKey: 'dept_anesthesia', keywords: ['anesthesia', 'pain', 'অ্যানেস্থেশিয়া'], icon: <FaStethoscope /> },
+    { name: 'Ultrasonography', labelKey: 'dept_ultrasonography', keywords: ['ultrasonography', 'sonology', 'আল্ট্রাসনোগ্রাফি'], icon: <FaStethoscope /> },
+    { name: 'Ophthalmology', labelKey: 'dept_ophthalmology', keywords: ['ophthalmology', 'eye', 'চক্ষু'], icon: <FaEye /> },
+    { name: 'Medicine', labelKey: 'dept_medicine', keywords: ['medicine', 'nephrology', 'diabetes', 'cardiology', 'respiratory', 'মেডিসিন'], icon: <FaHeartbeat /> },
+    { name: 'Orthopedics', labelKey: 'dept_orthopedics', keywords: ['orthopedics', 'spine', 'rheumatology', 'অর্থোপেডিক'], icon: <FaBone /> },
+    { name: 'Dental', labelKey: 'dept_dental', keywords: ['dental', 'দন্ত'], icon: <FaTeeth /> },
+    { name: 'Neurosurgery', labelKey: 'dept_neurosurgery', keywords: ['neurosurgery', 'neuro', 'নিউরো'], icon: <FaBrain /> },
+    { name: 'Oncology', labelKey: 'dept_oncology', keywords: ['oncology', 'cancer', 'ক্যান্সার'], icon: <FaUserMd /> },
+    { name: 'Physical Medicine', labelKey: 'dept_physical_medicine', keywords: ['physical medicine', 'rehabilitation', 'ফিজিক্যাল'], icon: <FaProcedures /> },
+    { name: 'ENT', labelKey: 'dept_ent', keywords: ['ent', 'ear', 'nose', 'throat', 'নাক'], icon: <FaUserMd /> },
+    { name: 'Public Health', labelKey: 'dept_public_health', keywords: ['public health', 'পাবলিক হেলথ'], icon: <FaStethoscope /> },
+    { name: 'Ultrasound Gynecology', labelKey: 'dept_ultrasound_gynecology', keywords: ['ultrasound & gynecology', 'ultrasound gynecology'], icon: <FaUserMd /> }
   ], []);
 
   // Language Switcher Function
@@ -289,7 +309,7 @@ const Doctors = () => {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
-  // Fetch Doctors Data
+  // Fetch All Doctors Data Once
   useEffect(() => {
     const controller = new AbortController();
     const fetchDoctors = async () => {
@@ -297,14 +317,7 @@ const Doctors = () => {
         setLoading(true);
         setError(null);
         
-        const selectedObj = DEPARTMENTS_LIST.find(s => s.name === activeDepartment);
-        const deptParam = activeDepartment === 'All' ? '' : encodeURIComponent(selectedObj?.rawLabel || '');
-        
-        const url = activeDepartment === 'All' 
-          ? `${API_BASE_URL}/doctors/`
-          : `${API_BASE_URL}/doctors/?departments__name=${deptParam}`;
-
-        const response = await fetch(url, { signal: controller.signal });
+        const response = await fetch(`${API_BASE_URL}/doctors/`, { signal: controller.signal });
         if (!response.ok) throw new Error(`Failed to fetch data! Status: ${response.status}`);
         
         const data = await response.json();
@@ -321,30 +334,46 @@ const Doctors = () => {
 
     fetchDoctors();
     return () => controller.abort();
-  }, [activeDepartment, DEPARTMENTS_LIST]);
+  }, []);
 
-  // Client-side Filtering
+  // Department-wise + Search Filtering
   const filteredDoctors = useMemo(() => {
     const query = debouncedQuery.toLowerCase().trim();
-    if (!query) return doctorsData;
+    const selectedDeptObj = DEPARTMENTS_LIST.find(d => d.name === activeDepartment);
 
     return doctorsData.filter(doc => {
-      const specialtyName = typeof doc.specialty === 'object' ? doc.specialty?.name : String(doc.specialty || '');
-      
-      const deptNames = Array.isArray(doc.departments)
-        ? doc.departments.map(d => typeof d === 'object' ? d.name : d).join(' ')
-        : String(doc.departments || '');
+      const deptDetailsText = Array.isArray(doc.departments_detail)
+        ? doc.departments_detail.map(d => `${d.name_en || ''} ${d.name_bn || ''} ${d.category || ''}`).join(' ').toLowerCase()
+        : '';
+
+      const specialtyText = `${doc.specialty_name_en || ''} ${doc.specialty_name_bn || ''}`.toLowerCase();
+
+      // ১. ডিপার্টমেন্ট ফিল্টার চেক
+      if (activeDepartment !== 'All') {
+        const keywords = selectedDeptObj?.keywords || [activeDepartment.toLowerCase()];
+        const matchesDept = keywords.some(kw => 
+          deptDetailsText.includes(kw.toLowerCase()) || specialtyText.includes(kw.toLowerCase())
+        );
+        if (!matchesDept) return false;
+      }
+
+      // ২. সার্চ বক্স ফিল্টার চেক
+      if (!query) return true;
 
       return (
-        doc.name?.toLowerCase().includes(query) || 
-        doc.position?.toLowerCase().includes(query) ||
-        doc.degrees?.toLowerCase().includes(query) ||
-        doc.hospital?.toLowerCase().includes(query) ||
-        specialtyName.toLowerCase().includes(query) ||
-        deptNames.toLowerCase().includes(query)
+        doc.name_en?.toLowerCase().includes(query) ||
+        doc.name_bn?.toLowerCase().includes(query) ||
+        doc.position_en?.toLowerCase().includes(query) ||
+        doc.position_bn?.toLowerCase().includes(query) ||
+        doc.degrees_en?.toLowerCase().includes(query) ||
+        doc.degrees_bn?.toLowerCase().includes(query) ||
+        doc.hospital_en?.toLowerCase().includes(query) ||
+        doc.hospital_bn?.toLowerCase().includes(query) ||
+        specialtyText.includes(query) ||
+        deptDetailsText.includes(query)
       );
     });
-  }, [doctorsData, debouncedQuery]);
+  }, [doctorsData, activeDepartment, debouncedQuery, DEPARTMENTS_LIST]);
 
   const handleCloseModal = () => {
     setSelectedDoctor(null);
@@ -392,6 +421,9 @@ const Doctors = () => {
       setIsSubmitting(false);
     }
   };
+
+  const selectedDocName = getLocalizedField(selectedDoctor, 'name', lang);
+  const selectedDocSubtitle = getLocalizedField(selectedDoctor, 'position', lang) || getLocalizedField(selectedDoctor, 'hospital', lang);
 
   return (
     <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", overflowX: 'hidden' }}>
@@ -654,7 +686,7 @@ const Doctors = () => {
                   </div>
                   <h3 style={{ fontSize: '1.3rem', fontWeight: '800', color: '#0f172a', marginBottom: '0.4rem' }}>{t('bookingSuccessTitle')}</h3>
                   <p style={{ color: '#64748b', fontSize: '0.9rem' }}>
-                    {t('bookingSuccessMsg', { name: selectedDoctor.name })}
+                    {t('bookingSuccessMsg', { name: selectedDocName })}
                   </p>
                 </div>
               ) : (
@@ -667,8 +699,8 @@ const Doctors = () => {
                     />
                     <div>
                       <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#0d9488', textTransform: 'uppercase' }}>{t('bookSerial')}</span>
-                      <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#0f172a', margin: 0 }}>{selectedDoctor.name}</h3>
-                      <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '2px 0 0 0' }}>{selectedDoctor.position || selectedDoctor.hospital}</p>
+                      <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#0f172a', margin: 0 }}>{selectedDocName}</h3>
+                      <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '2px 0 0 0' }}>{selectedDocSubtitle}</p>
                     </div>
                   </div>
 
@@ -764,29 +796,6 @@ const Doctors = () => {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Floating Hotline Button */}
-      <div style={{ position: 'fixed', bottom: '1.5rem', right: '1.5rem', zIndex: 90 }}>
-        <a 
-          href="tel:+880123456789" 
-          style={{ 
-            backgroundColor: '#0f172a', 
-            color: '#ffffff', 
-            padding: '0.8rem 1.4rem', 
-            borderRadius: '30px', 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '10px', 
-            textDecoration: 'none', 
-            boxShadow: '0 10px 25px rgba(0,0,0,0.2)',
-            fontSize: '0.85rem',
-            fontWeight: '700'
-          }}
-        >
-          <FaPhoneAlt color="#2dd4bf" /> {t('hotline')}
-        </a>
-      </div>
-
     </div>
   );
 };

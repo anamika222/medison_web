@@ -12,6 +12,7 @@ from rest_framework import generics
 from .models import (
     AboutUsOverview,
     BannerSlide,
+    CommitteeMember,
     Department,
     MedicalReport,
     Specialty,
@@ -26,6 +27,7 @@ from .models import (
 from .serializers import (
     AboutUsOverviewSerializer,
     BannerSlideSerializer,
+    CommitteeMemberSerializer,
     DepartmentSerializer,
     MedicalReportSerializer,
     SpecialtySerializer,
@@ -64,7 +66,10 @@ class AboutPageDataAPIView(APIView):
             return Response(serializer.data, status=status.HTTP_200_OK if overview else status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
-
+class CommitteeMemberListView(generics.ListAPIView):
+    queryset = CommitteeMember.objects.filter(is_active=True).order_by('order', 'id')
+    serializer_class = CommitteeMemberSerializer 
+    
 class DepartmentListAPIView(APIView):
     def get(self, request):
         category = request.query_params.get('category', None)
@@ -348,24 +353,32 @@ class AppointmentCreateAPIView(generics.CreateAPIView):
 
 class SearchReportAPIView(APIView):
     def get(self, request):
-        query = request.GET.get('query', '').strip()
+        # query_params ব্যবহার করা স্ট্যান্ডার্ড DRF রুল
+        query = request.query_params.get('query', '').strip()
 
         if not query:
             return Response(
-                {"error_en": "Patient ID or Mobile Number is required", "error_bn": "পেশেন্ট আইডি বা মোবাইল নম্বর আবশ্যক"},
+                {
+                    "error_en": "Patient ID or Mobile Number is required", 
+                    "error_bn": "পেশেন্ট আইডি বা মোবাইল নম্বর আবশ্যক"
+                },
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        # Patient ID অথবা Mobile Number দুটি ফিল্ডেই অনুসন্ধান
+        # Patient ID একদম হুবহু (iexact) এবং Mobile Number আংশিক মিললেও (icontains) ম্যাচ করবে
         reports = MedicalReport.objects.filter(
-            Q(patient_id__iexact=query) | Q(mobile_number__iexact=query)
+            Q(patient_id__iexact=query) | Q(mobile_number__icontains=query)
         )
 
         if not reports.exists():
             return Response(
-                {"error_en": "No report found with this ID or Mobile Number", "error_bn": "এই আইডি বা মোবাইল নম্বরে কোনো রিপোর্ট পাওয়া যায়নি"},
+                {
+                    "error_en": "No report found with this ID or Mobile Number", 
+                    "error_bn": "এই আইডি বা মোবাইল নম্বরে কোনো রিপোর্ট পাওয়া যায়নি"
+                },
                 status=status.HTTP_404_NOT_FOUND
             )
 
+        # context={'request': request} থাকায় pdf_file এর সম্পূর্ণ Absolute URL তৈরি হবে
         serializer = MedicalReportSerializer(reports, many=True, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)

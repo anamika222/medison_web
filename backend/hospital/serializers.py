@@ -2,6 +2,7 @@ from rest_framework import serializers
 from .models import (
     AboutUsOverview,
     BannerSlide,
+    CommitteeMember,
     FeatureItem,
     Department,
     DepartmentFeature,
@@ -58,6 +59,10 @@ class HospitalStatSerializer(serializers.ModelSerializer):
         model = HospitalStat
         fields = '__all__'
 
+class CommitteeMemberSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CommitteeMember
+        fields = '__all__'
 
 # Department Serializers
 class DepartmentFeatureSerializer(serializers.ModelSerializer):
@@ -156,6 +161,9 @@ class CategorySerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+from rest_framework import serializers
+from .models import MedicalTest, BannerSlide, MedicalReport
+
 class MedicalTestSerializer(serializers.ModelSerializer):
     category_name_en = serializers.CharField(source='category.name_en', read_only=True)
     category_name_bn = serializers.CharField(source='category.name_bn', read_only=True)
@@ -170,6 +178,7 @@ class BannerSlideSerializer(serializers.ModelSerializer):
         model = BannerSlide
         fields = '__all__'
 
+
 class MedicalReportSerializer(serializers.ModelSerializer):
     patient_name = serializers.SerializerMethodField()
     test_name = serializers.SerializerMethodField()
@@ -183,8 +192,14 @@ class MedicalReportSerializer(serializers.ModelSerializer):
             'patient_id',
             'mobile_number',
             'patient_name',
+            'patient_name_en',  # 🟢 ক্লায়েন্ট সাইড টগলকে আরও সহজ করতে এগুলো যোগ করা হলো
+            'patient_name_bn',
             'test_name',
+            'test_name_en',
+            'test_name_bn',
             'doctor_name',
+            'doctor_name_en',
+            'doctor_name_bn',
             'status',
             'status_text',
             'pdf_file',
@@ -192,23 +207,29 @@ class MedicalReportSerializer(serializers.ModelSerializer):
         ]
 
     def get_lang(self):
-        # Request headers বা query param থেকে ভাষা নির্ণয়
+        # Request headers বা query param থেকে ভাষা নির্ণয়
         request = self.context.get('request')
         if request:
-            return request.headers.get('Accept-Language', 'en') or request.GET.get('lang', 'en')
+            lang = request.headers.get('Accept-Language', '') or request.GET.get('lang', 'en')
+            return 'bn' if 'bn' in lang.lower() else 'en'
         return 'en'
 
     def get_patient_name(self, obj):
-        return obj.patient_name_bn if 'bn' in self.get_lang() and obj.patient_name_bn else obj.patient_name_en
+        return obj.patient_name_bn if self.get_lang() == 'bn' and obj.patient_name_bn else obj.patient_name_en
 
     def get_test_name(self, obj):
-        return obj.test_name_bn if 'bn' in self.get_lang() and obj.test_name_bn else obj.test_name_en
+        return obj.test_name_bn if self.get_lang() == 'bn' and obj.test_name_bn else obj.test_name_en
 
     def get_doctor_name(self, obj):
-        return obj.doctor_name_bn if 'bn' in self.get_lang() and obj.doctor_name_bn else obj.doctor_name_en
+        return obj.doctor_name_bn if self.get_lang() == 'bn' and obj.doctor_name_bn else (obj.doctor_name_en or '')
 
     def get_status_text(self, obj):
-        if 'bn' in self.get_lang():
-            status_map = {'Pending': 'প্রক্রিয়াধীন', 'Ready': 'প্রস্তুত আছে', 'Delivered': 'প্রদান করা হয়েছে'}
+        if self.get_lang() == 'bn':
+            status_map = {
+                'Pending': 'প্রক্রিয়াধীন', 
+                'Ready': 'প্রস্তুত আছে', 
+                'Delivered': 'প্রদান করা হয়েছে'
+            }
             return status_map.get(obj.status, obj.status)
+        # 🟢 বানান ভুল ঠিক করা হয়েছে (obj.sttus -> obj.status)
         return obj.status

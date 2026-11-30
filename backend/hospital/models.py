@@ -40,6 +40,33 @@ class AboutUsOverview(models.Model):
     def __str__(self):
         return f"{self.title_en} / {self.title_bn}"
 
+class CommitteeMember(models.Model):
+    # Name (Bilingual)
+    name_en = models.CharField(max_length=150, verbose_name="Member Name (EN)")
+    name_bn = models.CharField(max_length=150, blank=True, null=True, verbose_name="Member Name (BN)")
+
+    # Designation / Role (Bilingual)
+    role_en = models.CharField(max_length=150, verbose_name="Designation / Role (EN)", help_text="e.g. Chairman, Managing Director, Director")
+    role_bn = models.CharField(max_length=150, blank=True, null=True, verbose_name="Designation / Role (BN)", help_text="যেমন: চেয়ারম্যান, ব্যবস্থাপনা পরিচালক, পরিচালক")
+
+    # Bio / Short Intro (Bilingual)
+    bio_en = models.TextField(blank=True, null=True, verbose_name="Introduction / Bio (EN)")
+    bio_bn = models.TextField(blank=True, null=True, verbose_name="Introduction / Bio (BN)")
+
+    # Photo
+    image = models.ImageField(upload_to='about/committee/', blank=True, null=True, verbose_name="Member Photo")
+
+    # Sorting & Visibility
+    order = models.PositiveIntegerField(default=0, verbose_name="Display Order", help_text="ছোট সংখ্যা আগে দেখাবে (যেমন: 1, 2, 3)")
+    is_active = models.BooleanField(default=True, verbose_name="Active")
+
+    class Meta:
+        ordering = ['order', 'id']
+        verbose_name = "Committee Member"
+        verbose_name_plural = "Committee Members"
+
+    def __str__(self):
+        return f"{self.order}. {self.name_en} ({self.role_en})"
 
 # Dynamic Features
 class FeatureItem(models.Model):
@@ -280,11 +307,16 @@ class BannerSlide(models.Model):
     def __str__(self):
         return f"Slide {self.id}"
 
+
+
+
+# আপনার বিদ্যমান MedicalTest, HospitalStat, BannerSlide মডেল অপরিবর্তিত থাকবে...
+
 class MedicalReport(models.Model):
     STATUS_CHOICES = [
-        ('Pending', 'Pending / প্রক্রিয়াধীন'),
+        ('Pending', 'Pending / প্রক্রিয়াধীন'),
         ('Ready', 'Ready / প্রস্তুত'),
-        ('Delivered', 'Delivered / প্রদান করা হয়েছে'),
+        ('Delivered', 'Delivered / প্রদান করা হয়েছে'),
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -303,9 +335,9 @@ class MedicalReport(models.Model):
     doctor_name_en = models.CharField(max_length=200, blank=True, null=True, verbose_name="Doctor Name (English)")
     doctor_name_bn = models.CharField(max_length=200, blank=True, null=True, verbose_name="ডাক্তারের নাম (বাংলা)")
     
-    # Status & File
+    # Status & File (blank=True, null=True যুক্ত করা হলো)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='Ready', verbose_name="Status / অবস্থা")
-    pdf_file = models.FileField(upload_to='reports/pdf/', verbose_name="PDF File / রিপোর্ট ফাইল")
+    pdf_file = models.FileField(upload_to='reports/pdf/', blank=True, null=True, verbose_name="PDF File / রিপোর্ট ফাইল")
     
     report_date = models.DateField(verbose_name="Report Date / পরীক্ষার তারিখ")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -316,5 +348,6 @@ class MedicalReport(models.Model):
         verbose_name_plural = "Medical Reports / মেডিকেল রিপোর্টসমূহ"
         ordering = ['-created_at']
 
+    # 🟢 Syntax error ঠিক করা হয়েছে
     def __str__(self):
         return f"{self.patient_id} - {self.patient_name_en}"
