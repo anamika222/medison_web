@@ -33,20 +33,24 @@ const Header = () => {
     ];
 
     const departmentItems = [
-        { label: t("cardiology"), link: "/departments#cardiology" },
-        { label: t("neurology"), link: "/departments#neurology" },
-        { label: t("orthopedics"), link: "/departments#orthopedics" },
-        { label: t("pediatrics"), link: "/departments#pediatrics" },
-        { label: t("gynecology"), link: "/departments#gynecology" },
-        { label: t("gastroenterology"), link: "/departments#gastroenterology" },
-        { label: t("urology"), link: "/departments#urology" },
-        { label: t("icu"), link: "/departments#icu" },
+        { 
+            label: i18n.language === 'bn' ? 'সকল বিভাগ' : 'All Departments', 
+            link: "/departments",
+            isAll: true 
+        },
+        { label: t("cardiology"), link: "/departments?dept=cardiology" },
+        { label: t("neurology"), link: "/departments?dept=neurology" },
+        { label: t("orthopedics"), link: "/departments?dept=orthopedics" },
+        { label: t("pediatrics"), link: "/departments?dept=pediatrics" },
+        { label: t("gynecology"), link: "/departments?dept=gynecology" },
+        { label: t("gastroenterology"), link: "/departments?dept=gastroenterology" },
+        { label: t("urology"), link: "/departments?dept=urology" },
+        { label: t("icu"), link: "/departments?dept=icu" },
     ];
 
     return (
         <header style={{ position: 'sticky', top: 0, zIndex: 1000, backgroundColor: '#fff', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' }}>
 
-            {/* Dynamic CSS Animation, Mobile Responsiveness & Button Styling */}
             <style>{`
         @keyframes marqueeAnimation {
           0% { transform: translateX(100%); }
@@ -76,7 +80,6 @@ const Header = () => {
           box-shadow: 0 6px 15px rgba(0, 70, 173, 0.35);
         }
 
-        /* 🟢 Download Report Button Style */
         .report-box-btn {
           background-color: #10B981 !important;
           color: #ffffff !important;
@@ -105,7 +108,6 @@ const Header = () => {
           content: none !important;
         }
 
-        /* Dropdown Styles */
         .dropdown-menu {
           position: absolute;
           top: 100%;
@@ -133,6 +135,12 @@ const Header = () => {
           color: #0046AD !important;
           padding-left: 1.5rem;
         }
+        .dropdown-item-all {
+          font-weight: 700 !important;
+          color: #0046AD !important;
+          border-bottom: 1px solid #e2e8f0;
+          margin-bottom: 4px;
+        }
 
         .mobile-toggle-btn {
           display: none;
@@ -143,7 +151,6 @@ const Header = () => {
           cursor: pointer;
         }
 
-        /* 📱 Mobile Responsive Styles */
         @media (max-width: 992px) {
           .mobile-toggle-btn {
             display: block !important;
@@ -198,7 +205,6 @@ const Header = () => {
                     flexWrap: 'wrap'
                 }}
             >
-                {/* Contact Info & Address */}
                 <div className="top-info-wrapper" style={{ fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '2.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                         <FaPhoneAlt style={{ fontSize: '1rem' }} /> {t('hotline')}: <strong>01334-931870, 01334-931871</strong>
@@ -214,7 +220,6 @@ const Header = () => {
                     </span>
                 </div>
 
-                {/* Social Icons */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
                     <a href="https://web.facebook.com/medisonspecializedhospitalandtraumacentre/" style={{ color: '#ffffff', fontSize: '1.1rem' }} title="Facebook"><FaFacebookF /></a>
                 </div>
@@ -222,8 +227,6 @@ const Header = () => {
 
             {/* Main Branding & Running Notice Center Bar */}
             <div className="flex-between" style={{ padding: '0.8rem 1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
-
-                {/* Left Side: Logo */}
                 <div className="flex-center" style={{ gap: '0.8rem', minWidth: '200px' }}>
                     <div className="flex-center" style={{ width: '42px', height: '42px', backgroundColor: 'rgba(227, 27, 35, 0.1)', color: '#E31B23', fontSize: '1.6rem', borderRadius: '8px' }}>
                         ➕
@@ -245,7 +248,6 @@ const Header = () => {
                     </div>
                 </div>
 
-                {/* Center Side: Running Scrolling Notice */}
                 <div
                     className="marquee-container"
                     style={{
@@ -278,7 +280,6 @@ const Header = () => {
                     </div>
                 </div>
 
-                {/* Right Side: Language Switcher (Replaced Emergency Button) */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                     <div className="nav-lang-switcher" style={{ borderTop: 'none' }}>
                         <LanguageSwitcher />
@@ -336,9 +337,16 @@ const Header = () => {
                             onMouseEnter={() => setDeptDropdownOpen(true)}
                             onMouseLeave={() => setDeptDropdownOpen(false)}
                         >
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', borderTop: 'none' }}>
+                            <Link 
+                                to="/departments" 
+                                onClick={() => {
+                                    setDeptDropdownOpen(false);
+                                    setIsMobileOpen(false);
+                                }}
+                                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', borderTop: 'none', textDecoration: 'none', color: 'inherit' }}
+                            >
                                 {t('departments')} <FaChevronDown size={11} style={{ transition: '0.3s', transform: deptDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)' }} />
-                            </span>
+                            </Link>
 
                             {deptDropdownOpen && (
                                 <div className="dropdown-menu">
@@ -346,7 +354,7 @@ const Header = () => {
                                         <Link
                                             key={index}
                                             to={item.link}
-                                            className="dropdown-item"
+                                            className={`dropdown-item ${item.isAll ? 'dropdown-item-all' : ''}`}
                                             onClick={() => {
                                                 setDeptDropdownOpen(false);
                                                 setIsMobileOpen(false);
@@ -372,14 +380,12 @@ const Header = () => {
 
                     {/* Right Side Buttons: Appointment & Download Report */}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem', flexWrap: 'wrap' }}>
-                        {/* Styled Box Button for "Take an Appointment" */}
                         <li onClick={() => setIsMobileOpen(false)}>
                             <Link to="/take-appointment" className="appointment-box-btn">
                                 <FaCalendarCheck /> {t('takeAppointment')}
                             </Link>
                         </li>
 
-                        {/* 🟢 Download Report Button (Bangla & English Fallback) */}
                         <li onClick={() => setIsMobileOpen(false)}>
                             <Link to="/download-report" className="report-box-btn">
                                 <FaFileDownload /> {t('downloadReport') || (i18n.language === 'bn' ? 'ডাউনলোড রিপোর্ট' : 'Download Report')}

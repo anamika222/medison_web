@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { 
-  FaSearch, 
-  FaCalendarAlt, 
-  FaClock, 
-  FaTimes, 
-  FaPaperPlane, 
-  FaCheckCircle, 
-  FaGraduationCap, 
+import {
+  FaSearch,
+  FaCalendarAlt,
+  FaClock,
+  FaTimes,
+  FaPaperPlane,
+  FaCheckCircle,
+  FaGraduationCap,
   FaHospital,
   FaSpinner,
   FaExclamationTriangle,
@@ -23,11 +23,11 @@ import {
   FaStethoscope,
   FaAward,
   FaBuilding,
-  FaGlobe
+  FaGlobe,
+  FaShieldAlt
 } from 'react-icons/fa';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || "/api";
-
 const INITIAL_FORM_STATE = { name: '', phone: '', date: '', time: '' };
 
 // ভাষা অনুযায়ী সঠিক ফিল্ড বেছে নেওয়ার হেল্পার ফাংশন (Fallback সহ)
@@ -39,24 +39,25 @@ const getLocalizedField = (obj, fieldBase, lang) => {
   return obj[`${fieldBase}_en`] || obj[`${fieldBase}_bn`] || obj[fieldBase] || '';
 };
 
-// 3D Tilt Doctor Card Component + Scroll Entrance Animation
+// 3D Tilt Doctor Card Component + Premium Visual Design
 const DoctorCard3D = ({ doc, index, setSelectedDoctor }) => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
+
   const x = useMotionValue(0);
   const y = useMotionValue(0);
 
-  const rotateX = useTransform(y, [-100, 100], [10, -10]);
-  const rotateY = useTransform(x, [-100, 100], [-10, 10]);
+  const rotateX = useTransform(y, [-100, 100], [8, -8]);
+  const rotateY = useTransform(x, [-100, 100], [-8, 8]);
 
   const handleMouseMove = (event) => {
     const rect = event.currentTarget.getBoundingClientRect();
     const mouseX = event.clientX - rect.left;
     const mouseY = event.clientY - rect.top;
-    
+
     const xPct = mouseX / rect.width - 0.5;
     const yPct = mouseY / rect.height - 0.5;
-    
+
     x.set(xPct * 200);
     y.set(yPct * 200);
   };
@@ -75,136 +76,241 @@ const DoctorCard3D = ({ doc, index, setSelectedDoctor }) => {
 
   const specialtyName = getLocalizedField(doc, 'specialty_name', lang) ||
     (typeof doc.specialty === 'object' ? getLocalizedField(doc.specialty, 'name', lang) : '');
-  
+
   const departmentNames = Array.isArray(doc.departments_detail)
     ? doc.departments_detail.map(d => getLocalizedField(d, 'name', lang)).filter(Boolean)
-    : (Array.isArray(doc.departments) 
+    : (Array.isArray(doc.departments)
         ? doc.departments.map(d => typeof d === 'object' ? getLocalizedField(d, 'name', lang) : '').filter(Boolean)
         : []);
 
   const isEven = index % 2 === 0;
-  const initialX = isEven ? -60 : 60;
+  const initialX = isEven ? -50 : 50;
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: initialX, y: 30 }}
+      initial={{ opacity: 0, x: initialX, y: 25 }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.6, ease: "easeOut", delay: (index % 2) * 0.15 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.55, ease: "easeOut", delay: (index % 2) * 0.12 }}
       style={{ perspective: 1000 }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
     >
-      <motion.div 
+      <motion.div
         style={{
           rotateX,
           rotateY,
           transformStyle: "preserve-3d",
-          backgroundColor: '#ffffff',
+          background: 'linear-gradient(180deg, #ffffff 0%, #fcfdfe 100%)',
           borderRadius: '24px',
-          padding: '1.6rem',
+          padding: '1.75rem',
           border: '1px solid #e2e8f0',
-          boxShadow: '0 20px 30px -10px rgba(15, 23, 42, 0.05)',
+          boxShadow: '0 20px 35px -12px rgba(15, 23, 42, 0.08), 0 4px 10px -2px rgba(13, 148, 136, 0.04)',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'space-between',
           height: '100%',
-          boxSizing: 'border-box'
+          boxSizing: 'border-box',
+          position: 'relative',
+          overflow: 'hidden'
         }}
-        transition={{ type: "spring", stiffness: 300, damping: 20 }}
+        transition={{ type: "spring", stiffness: 300, damping: 22 }}
       >
+        {/* Top Premium Gradient Accent Bar */}
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: '5px',
+            background: 'linear-gradient(90deg, #0d9488 0%, #0284c7 100%)'
+          }}
+        />
+
         <div>
           {/* Doctor Info Header */}
-          <div style={{ 
-            display: 'flex', 
-            gap: '1.2rem', 
-            alignItems: 'center', 
-            marginBottom: '1.2rem', 
-            transform: 'translateZ(30px)', 
-            transformStyle: 'preserve-3d' 
+          <div style={{
+            display: 'flex',
+            gap: '1.15rem',
+            alignItems: 'flex-start',
+            marginBottom: '1.35rem',
+            paddingBottom: '1.2rem',
+            borderBottom: '1px dashed #e2e8f0',
+            transform: 'translateZ(25px)',
+            transformStyle: 'preserve-3d'
           }}>
             <div style={{ position: 'relative', flexShrink: 0 }}>
-              <img 
-                src={doc.image || 'https://via.placeholder.com/130'} 
-                alt={doctorName} 
-                style={{ 
-                  width: '110px', 
-                  height: '110px', 
-                  borderRadius: '20px', 
-                  objectFit: 'cover',
-                  boxShadow: '0 10px 20px rgba(0,0,0,0.12)',
-                  border: '2px solid #f1f5f9'
-                }} 
-              />
+              <div style={{
+                padding: '3px',
+                borderRadius: '22px',
+                background: 'linear-gradient(135deg, #0d9488, #38bdf8)',
+                boxShadow: '0 10px 22px -5px rgba(13, 148, 136, 0.25)'
+              }}>
+                <img
+                  src={doc.image || 'https://via.placeholder.com/130'}
+                  alt={doctorName}
+                  style={{
+                    width: '96px',
+                    height: '96px',
+                    borderRadius: '19px',
+                    objectFit: 'cover',
+                    display: 'block',
+                    backgroundColor: '#f8fafc'
+                  }}
+                />
+              </div>
+
               {doc.is_confirmed && (
-                <span style={{
-                  position: 'absolute',
-                  bottom: '4px',
-                  right: '4px',
-                  width: '18px',
-                  height: '18px',
-                  backgroundColor: '#10b981',
-                  borderRadius: '50%',
-                  border: '3px solid #fff'
-                }} title={t('verified')} />
+                <span
+                  style={{
+                    position: 'absolute',
+                    bottom: '-4px',
+                    right: '-4px',
+                    width: '24px',
+                    height: '24px',
+                    backgroundColor: '#10b981',
+                    borderRadius: '50%',
+                    border: '2.5px solid #ffffff',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#ffffff',
+                    fontSize: '11px',
+                    boxShadow: '0 4px 8px rgba(16, 185, 129, 0.35)'
+                  }}
+                  title={t('verified')}
+                >
+                  <FaShieldAlt />
+                </span>
               )}
             </div>
 
-            <div style={{ flex: 1 }}>
-              <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#0f172a', margin: '0 0 4px 0', lineHeight: '1.3' }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {specialtyName && (
+                <div style={{
+                  fontSize: '0.74rem',
+                  color: '#0f766e',
+                  fontWeight: '700',
+                  backgroundColor: '#f0fdfa',
+                  border: '1px solid #ccfbf1',
+                  padding: '0.28rem 0.65rem',
+                  borderRadius: '20px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  marginBottom: '0.45rem',
+                  lineHeight: '1.3'
+                }}>
+                  <FaAward style={{ color: '#0d9488', flexShrink: 0 }} />
+                  <span>{specialtyName}</span>
+                </div>
+              )}
+
+              <h3 style={{
+                fontSize: '1.18rem',
+                fontWeight: '800',
+                color: '#0f172a',
+                margin: '0 0 4px 0',
+                lineHeight: '1.35',
+                letterSpacing: '-0.2px'
+              }}>
                 {doctorName}
               </h3>
 
               {doctorPosition && (
-                <div style={{ fontSize: '0.82rem', color: '#475569', fontWeight: '600', marginBottom: '6px' }}>
-                  {doctorPosition}
-                </div>
-              )}
-
-              {specialtyName && (
-                <div style={{ 
-                  fontSize: '0.78rem', 
-                  color: '#0d9488', 
-                  fontWeight: '700', 
-                  backgroundColor: '#ccfbf1', 
-                  padding: '0.3rem 0.65rem', 
-                  borderRadius: '8px', 
-                  display: 'inline-block',
+                <div style={{
+                  fontSize: '0.82rem',
+                  color: '#0369a1',
+                  fontWeight: '600',
                   lineHeight: '1.4'
                 }}>
-                  <FaAward style={{ marginRight: '4px', verticalAlign: 'middle' }} />
-                  {specialtyName}
+                  {doctorPosition}
                 </div>
               )}
             </div>
           </div>
 
           {/* Credentials & Specific Departments */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.88rem', color: '#64748b', marginBottom: '1.2rem', transform: 'translateZ(20px)' }}>
-            
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', whiteSpace: 'pre-line' }}>
-              <FaGraduationCap color="#0d9488" size={16} style={{ marginTop: '3px', flexShrink: 0 }} />
-              <span>{doctorDegrees || t('qualificationsNA')}</span>
+          <div style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.75rem',
+            fontSize: '0.86rem',
+            color: '#475569',
+            marginBottom: '1.25rem',
+            transform: 'translateZ(20px)'
+          }}>
+            {/* Degrees */}
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <div style={{
+                width: '30px',
+                height: '30px',
+                borderRadius: '9px',
+                backgroundColor: '#f0fdfa',
+                color: '#0d9488',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                marginTop: '1px'
+              }}>
+                <FaGraduationCap size={15} />
+              </div>
+              <div style={{ flex: 1, lineHeight: '1.5', fontWeight: '500', color: '#334155', whiteSpace: 'pre-line' }}>
+                {doctorDegrees || t('qualificationsNA')}
+              </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <FaHospital color="#0d9488" size={16} style={{ flexShrink: 0 }} />
-              <span>{doctorHospital || t('na')}</span>
+            {/* Hospital / Institution */}
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <div style={{
+                width: '30px',
+                height: '30px',
+                borderRadius: '9px',
+                backgroundColor: '#eff6ff',
+                color: '#0284c7',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                marginTop: '1px'
+              }}>
+                <FaHospital size={14} />
+              </div>
+              <div style={{ flex: 1, lineHeight: '1.5', fontWeight: '500', color: '#475569', paddingTop: '3px' }}>
+                {doctorHospital || t('na')}
+              </div>
             </div>
 
+            {/* Departments Tags */}
             {departmentNames.length > 0 && (
-              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '0.82rem', marginTop: '2px' }}>
-                <FaBuilding color="#0d9488" size={15} style={{ marginTop: '4px', flexShrink: 0 }} />
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+                <div style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '9px',
+                  backgroundColor: '#f8fafc',
+                  border: '1px solid #e2e8f0',
+                  color: '#64748b',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  marginTop: '1px'
+                }}>
+                  <FaBuilding size={13} />
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px', flex: 1, paddingTop: '2px' }}>
                   {departmentNames.map((deptName, idx) => (
-                    <span 
-                      key={idx} 
-                      style={{ 
-                        backgroundColor: '#f1f5f9', 
-                        color: '#334155', 
-                        padding: '2px 8px', 
-                        borderRadius: '6px', 
-                        fontSize: '0.78rem',
+                    <span
+                      key={idx}
+                      style={{
+                        backgroundColor: '#f1f5f9',
+                        color: '#1e293b',
+                        padding: '3px 10px',
+                        borderRadius: '20px',
+                        fontSize: '0.76rem',
                         fontWeight: '600',
                         border: '1px solid #e2e8f0'
                       }}
@@ -217,29 +323,47 @@ const DoctorCard3D = ({ doc, index, setSelectedDoctor }) => {
             )}
           </div>
 
-          {/* Chamber Schedule */}
-          <div style={{ backgroundColor: '#f8fafc', padding: '0.85rem 1rem', borderRadius: '14px', fontSize: '0.82rem', color: '#475569', marginBottom: '1.2rem', border: '1px solid #f1f5f9', transform: 'translateZ(15px)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: '700', color: '#0f172a', marginBottom: '4px' }}>
-              <FaClock color="#0d9488" /> {t('chamberSchedule')}:
+          {/* Chamber Schedule Box */}
+          <div style={{
+            background: 'linear-gradient(135deg, #f8fafc 0%, #f0fdfa 100%)',
+            padding: '0.9rem 1.05rem',
+            borderRadius: '14px',
+            fontSize: '0.83rem',
+            marginBottom: '1.3rem',
+            border: '1px solid #ccfbf1',
+            transform: 'translateZ(15px)'
+          }}>
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '7px',
+              fontWeight: '700',
+              color: '#0f766e',
+              marginBottom: '4px',
+              fontSize: '0.8rem',
+              textTransform: 'uppercase',
+              letterSpacing: '0.3px'
+            }}>
+              <FaClock color="#0d9488" /> {t('chamberSchedule')}
             </div>
-            <div style={{ color: '#334155', fontWeight: '500', whiteSpace: 'pre-line' }}>
+            <div style={{ color: '#1e293b', fontWeight: '600', lineHeight: '1.5', whiteSpace: 'pre-line' }}>
               {chamberTime || t('everydaySchedule')}
             </div>
           </div>
         </div>
 
-        {/* Card Footer */}
-        <div style={{ paddingTop: '1rem', borderTop: '1px solid #f1f5f9', transform: 'translateZ(25px)' }}>
+        {/* Card Footer Button */}
+        <div style={{ transform: 'translateZ(25px)' }}>
           <motion.button
-            whileHover={{ scale: 1.02 }}
+            whileHover={{ scale: 1.02, boxShadow: '0 8px 20px rgba(13, 148, 136, 0.35)' }}
             whileTap={{ scale: 0.98 }}
             onClick={() => setSelectedDoctor(doc)}
             style={{
               width: '100%',
-              backgroundColor: '#0d9488',
+              background: 'linear-gradient(135deg, #0d9488 0%, #0f766e 100%)',
               color: '#ffffff',
-              padding: '0.8rem 1.2rem',
-              borderRadius: '12px',
+              padding: '0.85rem 1.2rem',
+              borderRadius: '14px',
               border: 'none',
               fontWeight: '700',
               fontSize: '0.92rem',
@@ -247,11 +371,12 @@ const DoctorCard3D = ({ doc, index, setSelectedDoctor }) => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '8px',
-              boxShadow: '0 4px 14px rgba(13, 148, 136, 0.25)'
+              gap: '9px',
+              boxShadow: '0 4px 14px rgba(13, 148, 136, 0.25)',
+              transition: 'background 0.2s ease'
             }}
           >
-            <FaCalendarAlt /> {t('bookAppointment')}
+            <FaCalendarAlt /> {t('bookAppointmentBtn') || (lang === 'bn' ? 'অ্যাপয়েন্টমেন্ট নিন' : 'Book Appointment')}
           </motion.button>
         </div>
       </motion.div>
@@ -266,12 +391,12 @@ const Doctors = () => {
   const [doctorsData, setDoctorsData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  
+
   const [activeDepartment, setActiveDepartment] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [selectedDoctor, setSelectedDoctor] = useState(null);
-  
+
   const [formData, setFormData] = useState(INITIAL_FORM_STATE);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -316,10 +441,10 @@ const Doctors = () => {
       try {
         setLoading(true);
         setError(null);
-        
+
         const response = await fetch(`${API_BASE_URL}/doctors/`, { signal: controller.signal });
         if (!response.ok) throw new Error(`Failed to fetch data! Status: ${response.status}`);
-        
+
         const data = await response.json();
         const doctorList = Array.isArray(data) ? data : (data.results || []);
         setDoctorsData(doctorList);
@@ -331,7 +456,6 @@ const Doctors = () => {
         setLoading(false);
       }
     };
-
     fetchDoctors();
     return () => controller.abort();
   }, []);
@@ -345,13 +469,12 @@ const Doctors = () => {
       const deptDetailsText = Array.isArray(doc.departments_detail)
         ? doc.departments_detail.map(d => `${d.name_en || ''} ${d.name_bn || ''} ${d.category || ''}`).join(' ').toLowerCase()
         : '';
-
       const specialtyText = `${doc.specialty_name_en || ''} ${doc.specialty_name_bn || ''}`.toLowerCase();
 
       // ১. ডিপার্টমেন্ট ফিল্টার চেক
       if (activeDepartment !== 'All') {
         const keywords = selectedDeptObj?.keywords || [activeDepartment.toLowerCase()];
-        const matchesDept = keywords.some(kw => 
+        const matchesDept = keywords.some(kw =>
           deptDetailsText.includes(kw.toLowerCase()) || specialtyText.includes(kw.toLowerCase())
         );
         if (!matchesDept) return false;
@@ -359,7 +482,6 @@ const Doctors = () => {
 
       // ২. সার্চ বক্স ফিল্টার চেক
       if (!query) return true;
-
       return (
         doc.name_en?.toLowerCase().includes(query) ||
         doc.name_bn?.toLowerCase().includes(query) ||
@@ -399,7 +521,6 @@ const Doctors = () => {
     e.preventDefault();
     setIsSubmitting(true);
     setSubmitError(null);
-
     try {
       const response = await fetch(`${API_BASE_URL}/appointments/`, {
         method: 'POST',
@@ -412,7 +533,6 @@ const Doctors = () => {
           time_slot: formData.time
         })
       });
-
       if (!response.ok) throw new Error('Booking failed! Please try again.');
       setIsSubmitted(true);
     } catch (err) {
@@ -427,7 +547,6 @@ const Doctors = () => {
 
   return (
     <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", overflowX: 'hidden' }}>
-      
       <style>{`
         @keyframes spin {
           0% { transform: rotate(0deg); }
@@ -438,10 +557,10 @@ const Doctors = () => {
       `}</style>
 
       {/* Hero Banner Section */}
-      <section style={{ 
-        background: 'linear-gradient(135deg, #0f172a 0%, #111827 50%, #064e3b 100%)', 
-        color: '#ffffff', 
-        padding: '5rem 1.5rem 7rem 1.5rem', 
+      <section style={{
+        background: 'linear-gradient(135deg, #0f172a 0%, #111827 50%, #064e3b 100%)',
+        color: '#ffffff',
+        padding: '5rem 1.5rem 7rem 1.5rem',
         position: 'relative',
         overflow: 'hidden'
       }}>
@@ -473,8 +592,7 @@ const Doctors = () => {
         </div>
 
         <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '3rem', flexWrap: 'wrap-reverse', position: 'relative', zIndex: 2 }}>
-          
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
@@ -503,7 +621,7 @@ const Doctors = () => {
                 {t('heroTitle2')}
               </span>
             </h1>
-            
+
             <p style={{ fontSize: '1.05rem', color: '#94a3b8', lineHeight: '1.7', marginBottom: '2rem', maxWidth: '520px' }}>
               {t('heroSubtitle')}
             </p>
@@ -516,31 +634,30 @@ const Doctors = () => {
             style={{ flex: '1 1 380px', display: 'flex', justifyContent: 'center', position: 'relative' }}
           >
             <div style={{ position: 'relative', width: '100%', maxWidth: '400px' }}>
-              <img 
-                src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80" 
-                alt="Medical Doctors" 
-                style={{ 
-                  width: '100%', 
-                  height: '360px', 
-                  objectFit: 'cover', 
-                  borderRadius: '24px', 
+              <img
+                src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80"
+                alt="Medical Doctors"
+                style={{
+                  width: '100%',
+                  height: '360px',
+                  objectFit: 'cover',
+                  borderRadius: '24px',
                   boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5)',
                   border: '1px solid rgba(255,255,255,0.15)'
-                }} 
+                }}
               />
             </div>
           </motion.div>
-
         </div>
       </section>
 
       {/* Search & Department Filter Bar */}
       <section style={{ maxWidth: '1140px', margin: '-3rem auto 3.5rem auto', padding: '0 1.5rem', position: 'relative', zIndex: 10 }}>
-        <div style={{ 
-          backgroundColor: '#ffffff', 
-          padding: '1.25rem', 
-          borderRadius: '20px', 
-          boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.06)', 
+        <div style={{
+          backgroundColor: '#ffffff',
+          padding: '1.25rem',
+          borderRadius: '20px',
+          boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.06)',
           border: '1px solid #e2e8f0',
           display: 'flex',
           flexDirection: 'column',
@@ -549,8 +666,8 @@ const Doctors = () => {
           {/* Search Box */}
           <div style={{ position: 'relative' }}>
             <FaSearch style={{ position: 'absolute', left: '1.2rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-            <input 
-              type="text" 
+            <input
+              type="text"
               placeholder={t('searchPlaceholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -620,11 +737,11 @@ const Doctors = () => {
             {filteredDoctors.length > 0 ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))', gap: '1.8rem' }}>
                 {filteredDoctors.map((doc, index) => (
-                  <DoctorCard3D 
-                    key={doc.id || index} 
-                    doc={doc} 
+                  <DoctorCard3D
+                    key={doc.id || index}
+                    doc={doc}
                     index={index}
-                    setSelectedDoctor={setSelectedDoctor} 
+                    setSelectedDoctor={setSelectedDoctor}
                   />
                 ))}
               </div>
@@ -669,10 +786,23 @@ const Doctors = () => {
                 maxWidth: '460px',
                 width: '100%',
                 boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-                position: 'relative'
+                position: 'relative',
+                overflow: 'hidden'
               }}
             >
-              <button 
+              {/* Modal Top Accent Bar */}
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: '5px',
+                  background: 'linear-gradient(90deg, #0d9488 0%, #0284c7 100%)'
+                }}
+              />
+
+              <button
                 onClick={handleCloseModal}
                 style={{ position: 'absolute', right: '1.2rem', top: '1.2rem', border: 'none', backgroundColor: '#f1f5f9', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
@@ -691,16 +821,43 @@ const Doctors = () => {
                 </div>
               ) : (
                 <>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '1.2rem', marginBottom: '1.5rem' }}>
-                    <img 
-                      src={selectedDoctor.image || 'https://via.placeholder.com/90'} 
-                      alt="" 
-                      style={{ width: '80px', height: '80px', borderRadius: '18px', objectFit: 'cover' }} 
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '1.1rem',
+                    marginBottom: '1.5rem',
+                    padding: '0.9rem',
+                    backgroundColor: '#f8fafc',
+                    borderRadius: '18px',
+                    border: '1px solid #e2e8f0'
+                  }}>
+                    <img
+                      src={selectedDoctor.image || 'https://via.placeholder.com/90'}
+                      alt=""
+                      style={{
+                        width: '74px',
+                        height: '74px',
+                        borderRadius: '16px',
+                        objectFit: 'cover',
+                        border: '2px solid #0d9488'
+                      }}
                     />
                     <div>
-                      <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#0d9488', textTransform: 'uppercase' }}>{t('bookSerial')}</span>
-                      <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#0f172a', margin: 0 }}>{selectedDocName}</h3>
-                      <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '2px 0 0 0' }}>{selectedDocSubtitle}</p>
+                      <span style={{
+                        fontSize: '0.72rem',
+                        fontWeight: '700',
+                        color: '#0f766e',
+                        backgroundColor: '#ccfbf1',
+                        padding: '2px 8px',
+                        borderRadius: '12px',
+                        textTransform: 'uppercase',
+                        display: 'inline-block',
+                        marginBottom: '4px'
+                      }}>
+                        {t('bookSerial')}
+                      </span>
+                      <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: '#0f172a', margin: 0 }}>{selectedDocName}</h3>
+                      <p style={{ fontSize: '0.8rem', color: '#475569', fontWeight: '500', margin: '2px 0 0 0' }}>{selectedDocSubtitle}</p>
                     </div>
                   </div>
 
@@ -713,12 +870,12 @@ const Doctors = () => {
                   <form onSubmit={handleBookingSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
                     <div>
                       <label style={{ fontSize: '0.8rem', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '0.3rem' }}>{t('patientName')}</label>
-                      <input 
-                        type="text" 
-                        name="name" 
-                        required 
-                        placeholder={t('patientNamePlaceholder')} 
-                        value={formData.name} 
+                      <input
+                        type="text"
+                        name="name"
+                        required
+                        placeholder={t('patientNamePlaceholder')}
+                        value={formData.name}
                         onChange={handleInputChange}
                         style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', boxSizing: 'border-box' }}
                       />
@@ -726,12 +883,12 @@ const Doctors = () => {
 
                     <div>
                       <label style={{ fontSize: '0.8rem', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '0.3rem' }}>{t('phone')}</label>
-                      <input 
-                        type="tel" 
-                        name="phone" 
-                        required 
-                        placeholder={t('phonePlaceholder')} 
-                        value={formData.phone} 
+                      <input
+                        type="tel"
+                        name="phone"
+                        required
+                        placeholder={t('phonePlaceholder')}
+                        value={formData.phone}
                         onChange={handleInputChange}
                         style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.9rem', boxSizing: 'border-box' }}
                       />
@@ -740,22 +897,23 @@ const Doctors = () => {
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' }}>
                       <div>
                         <label style={{ fontSize: '0.8rem', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '0.3rem' }}>{t('date')}</label>
-                        <input 
-                          type="date" 
-                          name="date" 
-                          required 
-                          min={new Date().toISOString().split('T')[0]} 
-                          value={formData.date} 
+                        <input
+                          type="date"
+                          name="date"
+                          required
+                          min={new Date().toISOString().split('T')[0]}
+                          value={formData.date}
                           onChange={handleInputChange}
                           style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', boxSizing: 'border-box' }}
                         />
                       </div>
+
                       <div>
                         <label style={{ fontSize: '0.8rem', fontWeight: '700', color: '#334155', display: 'block', marginBottom: '0.3rem' }}>{t('time')}</label>
-                        <select 
-                          name="time" 
-                          required 
-                          value={formData.time} 
+                        <select
+                          name="time"
+                          required
+                          value={formData.time}
                           onChange={handleInputChange}
                           style={{ width: '100%', padding: '0.75rem', borderRadius: '10px', border: '1px solid #cbd5e1', fontSize: '0.85rem', backgroundColor: '#fff', boxSizing: 'border-box' }}
                         >
@@ -770,7 +928,7 @@ const Doctors = () => {
                       type="submit"
                       disabled={isSubmitting}
                       style={{
-                        backgroundColor: '#0d9488',
+                        background: 'linear-gradient(135deg, #0d9488 0%, #0f766e 100%)',
                         color: '#ffffff',
                         padding: '0.85rem',
                         borderRadius: '12px',
@@ -786,7 +944,7 @@ const Doctors = () => {
                         boxShadow: '0 4px 12px rgba(13, 148, 136, 0.25)'
                       }}
                     >
-                      {isSubmitting ? <FaSpinner style={{ animation: 'spin 1s linear infinite' }} /> : <FaPaperPlane />} 
+                      {isSubmitting ? <FaSpinner style={{ animation: 'spin 1s linear infinite' }} /> : <FaPaperPlane />}
                       {isSubmitting ? t('processing') : t('confirmAppointment')}
                     </button>
                   </form>

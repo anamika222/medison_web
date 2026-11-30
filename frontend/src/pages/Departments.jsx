@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import * as FaIcons from 'react-icons/fa';
@@ -10,10 +11,24 @@ import {
   FaUserMd, 
   FaClock, 
   FaArrowRight,
-  FaStethoscope
+  FaStethoscope,
+  FaGraduationCap,
+  FaHospital,
+  FaAward,
+  FaCalendarAlt,
+  FaShieldAlt
 } from 'react-icons/fa';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || "/api";
+
+// ভাষা অনুযায়ী সঠিক ফিল্ড বেছে নেওয়ার হেল্পার ফাংশন (Fallback সহ)
+const getLocalizedField = (obj, fieldBase, lang) => {
+  if (!obj) return '';
+  if (lang === 'bn') {
+    return obj[`${fieldBase}_bn`] || obj[`${fieldBase}_en`] || obj[fieldBase] || '';
+  }
+  return obj[`${fieldBase}_en`] || obj[`${fieldBase}_bn`] || obj[fieldBase] || '';
+};
 
 // Dynamic Icon Component
 const DynamicIcon = ({ name, color, size = 28 }) => {
@@ -21,106 +36,120 @@ const DynamicIcon = ({ name, color, size = 28 }) => {
   return <IconComponent style={{ color: color || '#0046AD', fontSize: `${size}px` }} />;
 };
 
-// Department Card with Entrance Animation
-const DepartmentCard = ({ dept, index, onSelect }) => {
+// Premium Department Card Component
+const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language;
 
-  // Helper function for language dynamic field selection with fallback
-  const getField = (obj, fieldName) => {
-    if (!obj) return '';
-    if (currentLang === 'bn') {
-      return obj[`${fieldName}_bn`] || obj[`${fieldName}_en`] || obj[fieldName] || '';
-    }
-    return obj[`${fieldName}_en`] || obj[`${fieldName}_bn`] || obj[fieldName] || '';
-  };
-
   const isEven = index % 2 === 0;
-  const initialX = isEven ? -60 : 60;
+  const initialX = isEven ? -50 : 50;
+  const accentColor = dept.color || '#0046AD';
 
-  const name = getField(dept, 'name');
-  const tagline = getField(dept, 'tagline');
-  const description = getField(dept, 'description');
-  const availability = getField(dept, 'availability') || t('24_7_service');
-  const doctorsBadgeText = getField(dept, 'doctors_count') || 
-    (dept.get_doctors_count !== undefined ? `${dept.get_doctors_count} ${t('specialist_doctors')}` : t('specialist_doctors'));
+  const name = getLocalizedField(dept, 'name', currentLang);
+  const tagline = getLocalizedField(dept, 'tagline', currentLang);
+  const description = getLocalizedField(dept, 'description', currentLang);
+  const availability = getLocalizedField(dept, 'availability', currentLang) || t('24_7_service');
+
+  const count = matchingDoctorsCount > 0 ? matchingDoctorsCount : dept.get_doctors_count;
+  const doctorsBadgeText = getLocalizedField(dept, 'doctors_count', currentLang) || 
+    (count !== undefined ? `${count} ${t('specialist_doctors')}` : t('specialist_doctors'));
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: initialX, y: 30 }}
+      initial={{ opacity: 0, x: initialX, y: 25 }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={{ once: true, amount: 0.2 }}
+      viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.5, ease: "easeOut", delay: (index % 2) * 0.1 }}
-      whileHover={{ y: -8, transition: { duration: 0.2 } }}
+      whileHover={{ y: -8, boxShadow: `0 25px 40px -15px ${accentColor}25` }}
       style={{
-        backgroundColor: '#ffffff',
-        borderRadius: '20px',
-        padding: '1.8rem',
+        background: 'linear-gradient(180deg, #ffffff 0%, #fcfdfe 100%)',
+        borderRadius: '24px',
+        padding: '1.85rem',
         border: '1px solid #e2e8f0',
-        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.05)',
+        boxShadow: '0 15px 30px -10px rgba(15, 23, 42, 0.06)',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
         position: 'relative',
-        overflow: 'hidden'
+        overflow: 'hidden',
+        transition: 'box-shadow 0.3s ease'
       }}
     >
-      {/* Top Accent Bar */}
+      {/* Top Premium Accent Bar */}
       <div 
         style={{ 
           position: 'absolute', 
           top: 0, 
           left: 0, 
           right: 0, 
-          height: '5px', 
-          backgroundColor: dept.color || '#0046AD' 
+          height: '6px', 
+          background: `linear-gradient(90deg, ${accentColor} 0%, ${accentColor}99 100%)`
         }} 
+      />
+
+      {/* Subtle Decorative Corner Glow */}
+      <div 
+        style={{
+          position: 'absolute',
+          top: '-30px',
+          right: '-30px',
+          width: '110px',
+          height: '110px',
+          borderRadius: '50%',
+          backgroundColor: `${accentColor}08`,
+          pointerEvents: 'none'
+        }}
       />
 
       <div>
         {/* Icon & Doctors Badge */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.2rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.3rem' }}>
           <div style={{
-            width: '60px',
-            height: '60px',
-            borderRadius: '16px',
-            backgroundColor: `${dept.color || '#0046AD'}15`,
+            width: '64px',
+            height: '64px',
+            borderRadius: '18px',
+            background: `linear-gradient(135deg, ${accentColor}18 0%, ${accentColor}08 100%)`,
+            border: `1px solid ${accentColor}25`,
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center'
+            justifyContent: 'center',
+            boxShadow: `0 8px 16px -4px ${accentColor}20`
           }}>
-            <DynamicIcon name={dept.icon_name} color={dept.color} size={30} />
+            <DynamicIcon name={dept.icon_name} color={accentColor} size={30} />
           </div>
 
           <div style={{
             fontSize: '0.78rem',
             fontWeight: '700',
-            color: '#475569',
-            backgroundColor: '#f1f5f9',
-            padding: '0.35rem 0.75rem',
+            color: accentColor,
+            backgroundColor: `${accentColor}10`,
+            border: `1px solid ${accentColor}25`,
+            padding: '0.4rem 0.85rem',
             borderRadius: '20px',
             display: 'flex',
             alignItems: 'center',
             gap: '6px'
           }}>
-            <FaUserMd color={dept.color || '#0046AD'} />
-            {doctorsBadgeText}
+            <FaUserMd color={accentColor} />
+            <span>{doctorsBadgeText}</span>
           </div>
         </div>
 
         {/* Title & Tagline */}
-        <h3 style={{ fontSize: '1.25rem', fontWeight: '800', color: '#0f172a', margin: '0 0 6px 0', lineHeight: '1.3' }}>
+        <h3 style={{ fontSize: '1.28rem', fontWeight: '800', color: '#0f172a', margin: '0 0 6px 0', lineHeight: '1.35', letterSpacing: '-0.2px' }}>
           {name}
         </h3>
 
-        <p style={{ fontSize: '0.85rem', fontWeight: '600', color: dept.color || '#0046AD', margin: '0 0 1rem 0' }}>
-          {tagline}
-        </p>
+        {tagline && (
+          <p style={{ fontSize: '0.84rem', fontWeight: '700', color: accentColor, margin: '0 0 1rem 0' }}>
+            {tagline}
+          </p>
+        )}
 
         {/* Description Snippet */}
-        <p style={{ fontSize: '0.9rem', color: '#64748b', lineHeight: '1.6', margin: '0 0 1.2rem 0' }}>
-          {description?.length > 110 
-            ? `${description.substring(0, 110)}...` 
+        <p style={{ fontSize: '0.9rem', color: '#64748b', lineHeight: '1.65', margin: '0 0 1.3rem 0' }}>
+          {description?.length > 115 
+            ? `${description.substring(0, 115)}...` 
             : description}
         </p>
       </div>
@@ -130,15 +159,17 @@ const DepartmentCard = ({ dept, index, onSelect }) => {
         <div style={{ 
           display: 'flex', 
           alignItems: 'center', 
-          gap: '6px', 
+          gap: '8px', 
           fontSize: '0.82rem', 
           color: '#334155', 
           fontWeight: '600',
-          marginBottom: '1.2rem',
-          paddingTop: '0.8rem',
-          borderTop: '1px solid #f1f5f9'
+          marginBottom: '1.25rem',
+          padding: '0.65rem 0.9rem',
+          backgroundColor: '#f8fafc',
+          borderRadius: '12px',
+          border: '1px solid #f1f5f9'
         }}>
-          <FaClock color="#10b981" />
+          <FaClock color="#10b981" size={14} />
           <span>{availability}</span>
         </div>
 
@@ -150,46 +181,219 @@ const DepartmentCard = ({ dept, index, onSelect }) => {
             backgroundColor: '#f8fafc',
             color: '#0f172a',
             border: '1px solid #cbd5e1',
-            padding: '0.75rem 1rem',
-            borderRadius: '12px',
+            padding: '0.82rem 1.1rem',
+            borderRadius: '14px',
             fontWeight: '700',
-            fontSize: '0.88rem',
+            fontSize: '0.9rem',
             cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: '8px',
-            transition: 'all 0.2s ease'
+            transition: 'all 0.25s ease'
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = dept.color || '#0046AD';
+            e.currentTarget.style.backgroundColor = accentColor;
             e.currentTarget.style.color = '#ffffff';
-            e.currentTarget.style.borderColor = dept.color || '#0046AD';
+            e.currentTarget.style.borderColor = accentColor;
+            e.currentTarget.style.boxShadow = `0 8px 20px -5px ${accentColor}60`;
           }}
           onMouseLeave={(e) => {
             e.currentTarget.style.backgroundColor = '#f8fafc';
             e.currentTarget.style.color = '#0f172a';
             e.currentTarget.style.borderColor = '#cbd5e1';
+            e.currentTarget.style.boxShadow = 'none';
           }}
         >
-          {t('view_department_details')} <FaArrowRight size={12} />
+          <span>{t('view_department_details')}</span>
+          <FaArrowRight size={12} />
         </button>
       </div>
     </motion.div>
   );
 };
 
+// Department Modal Doctor Mini-Card (Doctors.jsx থেকে আসা সব তথ্যের প্রিমিয়াম প্রদর্শন)
+const DeptDoctorItem = ({ doc, accentColor }) => {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+
+  const doctorName = getLocalizedField(doc, 'name', lang);
+  const doctorDegrees = getLocalizedField(doc, 'degrees', lang);
+  const doctorPosition = getLocalizedField(doc, 'position', lang);
+  const doctorHospital = getLocalizedField(doc, 'hospital', lang);
+  const chamberTime = getLocalizedField(doc, 'chamber_day_time', lang);
+  const specialtyName = getLocalizedField(doc, 'specialty_name', lang) ||
+    (typeof doc.specialty === 'object' ? getLocalizedField(doc.specialty, 'name', lang) : '');
+
+  return (
+    <div
+      style={{
+        backgroundColor: '#ffffff',
+        borderRadius: '18px',
+        padding: '1.25rem',
+        border: '1px solid #e2e8f0',
+        boxShadow: '0 8px 20px -6px rgba(15, 23, 42, 0.06)',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        gap: '0.9rem'
+      }}
+    >
+      <div>
+        {/* Doctor Header */}
+        <div style={{ display: 'flex', gap: '0.95rem', alignItems: 'center', marginBottom: '0.9rem' }}>
+          <div style={{ position: 'relative', flexShrink: 0 }}>
+            <img
+              src={doc.image || 'https://via.placeholder.com/100'}
+              alt={doctorName}
+              style={{
+                width: '72px',
+                height: '72px',
+                borderRadius: '16px',
+                objectFit: 'cover',
+                border: `2px solid ${accentColor || '#0d9488'}`
+              }}
+            />
+            {doc.is_confirmed && (
+              <span
+                style={{
+                  position: 'absolute',
+                  bottom: '-4px',
+                  right: '-4px',
+                  width: '20px',
+                  height: '20px',
+                  backgroundColor: '#10b981',
+                  borderRadius: '50%',
+                  border: '2px solid #ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#ffffff',
+                  fontSize: '9px'
+                }}
+                title={t('verified')}
+              >
+                <FaShieldAlt />
+              </span>
+            )}
+          </div>
+
+          <div style={{ flex: 1, minWidth: 0 }}>
+            {specialtyName && (
+              <span style={{
+                fontSize: '0.7rem',
+                fontWeight: '700',
+                color: '#0f766e',
+                backgroundColor: '#f0fdfa',
+                border: '1px solid #ccfbf1',
+                padding: '2px 8px',
+                borderRadius: '12px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                marginBottom: '4px'
+              }}>
+                <FaAward size={10} /> {specialtyName}
+              </span>
+            )}
+            <h4 style={{ fontSize: '1.02rem', fontWeight: '800', color: '#0f172a', margin: '0 0 2px 0', lineHeight: '1.3' }}>
+              {doctorName}
+            </h4>
+            {doctorPosition && (
+              <p style={{ fontSize: '0.78rem', fontWeight: '600', color: '#0369a1', margin: 0 }}>
+                {doctorPosition}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Degrees & Hospital */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.8rem', color: '#475569' }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '7px' }}>
+            <FaGraduationCap color="#0d9488" size={14} style={{ marginTop: '2px', flexShrink: 0 }} />
+            <span style={{ lineHeight: '1.4', whiteSpace: 'pre-line' }}>{doctorDegrees || t('qualificationsNA')}</span>
+          </div>
+
+          {doctorHospital && (
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '7px' }}>
+              <FaHospital color="#0284c7" size={13} style={{ marginTop: '2px', flexShrink: 0 }} />
+              <span style={{ lineHeight: '1.4' }}>{doctorHospital}</span>
+            </div>
+          )}
+
+          <div style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            gap: '7px',
+            backgroundColor: '#f8fafc',
+            padding: '0.55rem 0.75rem',
+            borderRadius: '10px',
+            border: '1px solid #f1f5f9',
+            marginTop: '4px'
+          }}>
+            <FaClock color="#0d9488" size={13} style={{ marginTop: '2px', flexShrink: 0 }} />
+            <div style={{ fontSize: '0.78rem', color: '#1e293b', fontWeight: '600', whiteSpace: 'pre-line' }}>
+              {chamberTime || t('everydaySchedule')}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Book Appointment Link */}
+      <Link
+        to="/take-appointment"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '7px',
+          background: 'linear-gradient(135deg, #0d9488 0%, #0f766e 100%)',
+          color: '#ffffff',
+          textDecoration: 'none',
+          padding: '0.65rem 1rem',
+          borderRadius: '10px',
+          fontSize: '0.82rem',
+          fontWeight: '700',
+          boxShadow: '0 4px 10px rgba(13, 148, 136, 0.2)'
+        }}
+      >
+        <FaCalendarAlt size={12} />
+        {t('bookAppointmentBtn') || (lang === 'bn' ? 'অ্যাপয়েন্টমেন্ট নিন' : 'Book Appointment')}
+      </Link>
+    </div>
+  );
+};
+
 const Departments = () => {
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language;
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [departments, setDepartments] = useState([]);
+  const [doctors, setDoctors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const deptParam = searchParams.get('dept');
+  const [selectedCategory, setSelectedCategory] = useState(deptParam || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDept, setSelectedDept] = useState(null);
+
+  // Sync selectedCategory when URL query param changes (e.g., from Header dropdown)
+  useEffect(() => {
+    setSelectedCategory(deptParam || 'all');
+    setSearchQuery('');
+  }, [deptParam]);
+
+  const handleCategoryChange = (catKey) => {
+    setSelectedCategory(catKey);
+    if (catKey === 'all') {
+      setSearchParams({});
+    } else {
+      setSearchParams({ dept: catKey });
+    }
+  };
 
   // Category choices with matching keywords for accurate filtering
   const categoryChoices = useMemo(() => [
@@ -211,29 +415,30 @@ const Departments = () => {
     { key: 'ultrasound_gynae', label: t('cat_ultrasound_gynae'), keywords: ['ultrasound_gynae', 'ultrasound & gynecology', 'ultrasound gynecology'] }
   ], [t]);
 
-  // Dynamic helper function with fallback
-  const getField = (obj, fieldName) => {
-    if (!obj) return '';
-    if (currentLang === 'bn') {
-      return obj[`${fieldName}_bn`] || obj[`${fieldName}_en`] || obj[fieldName] || '';
-    }
-    return obj[`${fieldName}_en`] || obj[`${fieldName}_bn`] || obj[fieldName] || '';
-  };
-
-  // Fetch All Departments Once
+  // Fetch All Departments and All Doctors Once
   useEffect(() => {
     const controller = new AbortController();
-    const fetchDepartments = async () => {
+    const fetchData = async () => {
       try {
         setLoading(true);
         setError(null);
 
-        const response = await fetch(`${API_BASE_URL}/departments/`, { signal: controller.signal });
-        if (!response.ok) throw new Error(`${t('error_loading')} Status: ${response.status}`);
+        const [deptRes, docRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/departments/`, { signal: controller.signal }),
+          fetch(`${API_BASE_URL}/doctors/`, { signal: controller.signal })
+        ]);
 
-        const data = await response.json();
-        const list = Array.isArray(data) ? data : (data.results || []);
-        setDepartments(list);
+        if (!deptRes.ok) throw new Error(`${t('error_loading')} Status: ${deptRes.status}`);
+
+        const deptData = await deptRes.json();
+        const deptList = Array.isArray(deptData) ? deptData : (deptData.results || []);
+        setDepartments(deptList);
+
+        if (docRes.ok) {
+          const docData = await docRes.json();
+          const docList = Array.isArray(docData) ? docData : (docData.results || []);
+          setDoctors(docList);
+        }
       } catch (err) {
         if (err.name !== 'AbortError') {
           setError(err.message || t('something_went_wrong'));
@@ -243,9 +448,50 @@ const Departments = () => {
       }
     };
 
-    fetchDepartments();
+    fetchData();
     return () => controller.abort();
   }, [t]);
+
+  // Helper to get doctors belonging to a specific department
+  const getDoctorsForDepartment = (dept) => {
+    if (!dept || !Array.isArray(doctors)) return [];
+
+    const deptId = dept.id;
+    const deptNameEn = (dept.name_en || dept.name || '').toLowerCase().trim();
+    const deptNameBn = (dept.name_bn || '').toLowerCase().trim();
+    const deptCat = (dept.category || '').toLowerCase().trim();
+
+    const matchedCatObj = categoryChoices.find(c => c.key === deptCat);
+    const keywords = matchedCatObj?.keywords || [];
+
+    return doctors.filter(doc => {
+      // ১. সরাসরি ID ম্যাচিং (departments_detail বা departments অ্যারে থেকে)
+      if (Array.isArray(doc.departments_detail) && doc.departments_detail.some(d => d.id === deptId)) {
+        return true;
+      }
+      if (Array.isArray(doc.departments) && doc.departments.some(d => (typeof d === 'object' ? d.id === deptId : d === deptId))) {
+        return true;
+      }
+
+      // ২. নাম বা ক্যাটাগরি ম্যাচিং (Fallback)
+      const docDeptText = Array.isArray(doc.departments_detail)
+        ? doc.departments_detail.map(d => `${d.name_en || ''} ${d.name_bn || ''} ${d.category || ''}`).join(' ').toLowerCase()
+        : '';
+      const docSpecialtyText = `${doc.specialty_name_en || ''} ${doc.specialty_name_bn || ''}`.toLowerCase();
+      const combinedDocText = `${docDeptText} ${docSpecialtyText}`;
+
+      if (deptNameEn && combinedDocText.includes(deptNameEn)) return true;
+      if (deptNameBn && combinedDocText.includes(deptNameBn)) return true;
+      if (keywords.length > 0 && keywords.some(kw => combinedDocText.includes(kw.toLowerCase()))) return true;
+
+      return false;
+    });
+  };
+
+  // Selected Department's Doctors List for Modal
+  const selectedDeptDoctors = useMemo(() => {
+    return getDoctorsForDepartment(selectedDept);
+  }, [selectedDept, doctors, categoryChoices]);
 
   // Category + Search Filter (Instant & Exact)
   const filteredDepartments = useMemo(() => {
@@ -274,8 +520,8 @@ const Departments = () => {
       // ২. সার্চ বক্স ফিল্টার চেক
       if (!query) return true;
 
-      const tagline = getField(d, 'tagline').toLowerCase();
-      const description = getField(d, 'description').toLowerCase();
+      const tagline = getLocalizedField(d, 'tagline', currentLang).toLowerCase();
+      const description = getLocalizedField(d, 'description', currentLang).toLowerCase();
       const deptId = (d.dept_id || '').toLowerCase();
 
       return (
@@ -306,21 +552,24 @@ const Departments = () => {
         color: '#ffffff', 
         padding: '5rem 1.5rem 6rem 1.5rem', 
         textAlign: 'center',
-        position: 'relative'
+        position: 'relative',
+        overflow: 'hidden'
       }}>
-        <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+        <div style={{ position: 'absolute', top: '-20%', right: '10%', width: '320px', height: '320px', background: 'rgba(56, 189, 248, 0.18)', filter: 'blur(110px)', borderRadius: '50%' }} />
+        <div style={{ maxWidth: '800px', margin: '0 auto', position: 'relative', zIndex: 2 }}>
           <motion.span 
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             style={{ 
-              backgroundColor: 'rgba(255,255,255,0.1)', 
-              padding: '0.4rem 1.2rem', 
+              backgroundColor: 'rgba(255,255,255,0.12)', 
+              padding: '0.45rem 1.25rem', 
               borderRadius: '30px', 
               fontSize: '0.85rem', 
               fontWeight: '600',
               border: '1px solid rgba(255,255,255,0.2)',
               display: 'inline-block',
-              marginBottom: '1rem'
+              marginBottom: '1rem',
+              backdropFilter: 'blur(6px)'
             }}
           >
             {t('specialized_medical_care')}
@@ -329,7 +578,7 @@ const Departments = () => {
           <motion.h1 
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            style={{ fontSize: 'clamp(2.2rem, 5vw, 3.2rem)', fontWeight: '800', margin: '0 0 1rem 0' }}
+            style={{ fontSize: 'clamp(2.2rem, 5vw, 3.2rem)', fontWeight: '800', margin: '0 0 1rem 0', letterSpacing: '-0.5px' }}
           >
             {t('our_clinical_departments')}
           </motion.h1>
@@ -338,7 +587,7 @@ const Departments = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            style={{ fontSize: '1.05rem', color: '#94a3b8', lineHeight: '1.6', margin: 0 }}
+            style={{ fontSize: '1.05rem', color: '#cbd5e1', lineHeight: '1.65', margin: 0 }}
           >
             {t('dept_hero_subtitle')}
           </motion.p>
@@ -349,8 +598,8 @@ const Departments = () => {
       <section style={{ maxWidth: '1140px', margin: '-2.5rem auto 3rem auto', padding: '0 1.5rem', position: 'relative', zIndex: 10 }}>
         <div style={{ 
           backgroundColor: '#ffffff', 
-          padding: '1.25rem', 
-          borderRadius: '20px', 
+          padding: '1.35rem', 
+          borderRadius: '22px', 
           boxShadow: '0 20px 40px -15px rgba(15, 23, 42, 0.08)', 
           border: '1px solid #e2e8f0',
           display: 'flex',
@@ -385,9 +634,9 @@ const Departments = () => {
               return (
                 <button
                   key={cat.key}
-                  onClick={() => setSelectedCategory(cat.key)}
+                  onClick={() => handleCategoryChange(cat.key)}
                   style={{
-                    padding: '0.6rem 1.1rem',
+                    padding: '0.65rem 1.15rem',
                     borderRadius: '12px',
                     border: 'none',
                     backgroundColor: isActive ? '#0046AD' : '#f1f5f9',
@@ -429,7 +678,8 @@ const Departments = () => {
                   <DepartmentCard 
                     key={dept.id || dept.dept_id || index} 
                     dept={dept} 
-                    index={index} 
+                    index={index}
+                    matchingDoctorsCount={getDoctorsForDepartment(dept).length}
                     onSelect={setSelectedDept} 
                   />
                 ))}
@@ -443,7 +693,7 @@ const Departments = () => {
         )}
       </section>
 
-      {/* Detailed Department Modal */}
+      {/* Detailed Department + Specific Doctors Modal */}
       <AnimatePresence>
         {selectedDept && (
           <motion.div
@@ -453,13 +703,13 @@ const Departments = () => {
             style={{
               position: 'fixed',
               top: 0, left: 0, right: 0, bottom: 0,
-              backgroundColor: 'rgba(15, 23, 42, 0.65)',
+              backgroundColor: 'rgba(15, 23, 42, 0.72)',
               backdropFilter: 'blur(8px)',
               zIndex: 1000,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: '1.5rem'
+              padding: '1.2rem'
             }}
             onClick={() => setSelectedDept(null)}
           >
@@ -470,41 +720,59 @@ const Departments = () => {
               onClick={(e) => e.stopPropagation()}
               style={{
                 backgroundColor: '#ffffff',
-                borderRadius: '24px',
+                borderRadius: '26px',
                 padding: '2rem',
-                maxWidth: '550px',
+                maxWidth: '880px',
                 width: '100%',
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+                maxHeight: '88vh',
+                overflowY: 'auto',
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.35)',
                 position: 'relative'
               }}
             >
+              {/* Modal Top Accent Bar */}
+              <div 
+                style={{ 
+                  position: 'absolute', 
+                  top: 0, 
+                  left: 0, 
+                  right: 0, 
+                  height: '6px', 
+                  backgroundColor: selectedDept.color || '#0046AD' 
+                }} 
+              />
+
+              {/* Close Button */}
               <button 
                 onClick={() => setSelectedDept(null)}
                 style={{ 
                   position: 'absolute', 
-                  right: '1.2rem', 
-                  top: '1.2rem', 
+                  right: '1.3rem', 
+                  top: '1.3rem', 
                   border: 'none', 
                   backgroundColor: '#f1f5f9', 
-                  width: '32px', 
-                  height: '32px', 
+                  width: '36px', 
+                  height: '36px', 
                   borderRadius: '50%', 
                   cursor: 'pointer', 
-                  color: '#64748b', 
+                  color: '#475569', 
                   display: 'flex', 
                   alignItems: 'center', 
-                  justifyContent: 'center' 
+                  justifyContent: 'center',
+                  transition: 'background 0.2s'
                 }}
               >
-                <FaTimes size={14} />
+                <FaTimes size={15} />
               </button>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.2rem' }}>
+              {/* Department Header Info */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1.1rem', marginBottom: '1.3rem', paddingRight: '2.5rem' }}>
                 <div style={{
-                  width: '60px',
-                  height: '60px',
-                  borderRadius: '16px',
+                  width: '66px',
+                  height: '66px',
+                  borderRadius: '18px',
                   backgroundColor: `${selectedDept.color || '#0046AD'}15`,
+                  border: `1px solid ${selectedDept.color || '#0046AD'}30`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -514,44 +782,104 @@ const Departments = () => {
                 </div>
 
                 <div>
-                  <h2 style={{ fontSize: '1.4rem', fontWeight: '800', margin: 0, color: '#0f172a' }}>
-                    {getField(selectedDept, 'name')}
+                  <h2 style={{ fontSize: '1.5rem', fontWeight: '800', margin: 0, color: '#0f172a', lineHeight: '1.3' }}>
+                    {getLocalizedField(selectedDept, 'name', currentLang)}
                   </h2>
-                  <p style={{ fontSize: '0.85rem', fontWeight: '600', color: selectedDept.color || '#0046AD', margin: '2px 0 0 0' }}>
-                    {getField(selectedDept, 'tagline')}
-                  </p>
+                  {getLocalizedField(selectedDept, 'tagline', currentLang) && (
+                    <p style={{ fontSize: '0.88rem', fontWeight: '700', color: selectedDept.color || '#0046AD', margin: '3px 0 0 0' }}>
+                      {getLocalizedField(selectedDept, 'tagline', currentLang)}
+                    </p>
+                  )}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '0.8rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
-                <span style={{ backgroundColor: '#f1f5f9', color: '#334155', padding: '0.4rem 0.8rem', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <FaUserMd color={selectedDept.color} /> 
-                  {getField(selectedDept, 'doctors_count') || 
-                    (selectedDept.get_doctors_count !== undefined ? `${selectedDept.get_doctors_count} ${t('specialist_doctors')}` : t('specialist_doctors'))}
+              {/* Meta Badges */}
+              <div style={{ display: 'flex', gap: '0.8rem', marginBottom: '1.4rem', flexWrap: 'wrap' }}>
+                <span style={{ backgroundColor: '#f1f5f9', color: '#1e293b', padding: '0.45rem 0.9rem', borderRadius: '10px', fontSize: '0.82rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <FaUserMd color={selectedDept.color || '#0046AD'} /> 
+                  {selectedDeptDoctors.length > 0 
+                    ? `${selectedDeptDoctors.length} ${t('specialist_doctors')}` 
+                    : (getLocalizedField(selectedDept, 'doctors_count', currentLang) || t('specialist_doctors'))}
                 </span>
-                <span style={{ backgroundColor: '#f1f5f9', color: '#334155', padding: '0.4rem 0.8rem', borderRadius: '8px', fontSize: '0.8rem', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <FaClock color="#10b981" /> {getField(selectedDept, 'availability') || t('24_7_service')}
+                <span style={{ backgroundColor: '#f0fdf4', color: '#166534', padding: '0.45rem 0.9rem', borderRadius: '10px', fontSize: '0.82rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <FaClock color="#10b981" /> {getLocalizedField(selectedDept, 'availability', currentLang) || t('24_7_service')}
                 </span>
               </div>
 
-              <div style={{ marginBottom: '1.5rem' }}>
-                <h4 style={{ fontSize: '0.9rem', fontWeight: '700', color: '#0f172a', marginBottom: '0.4rem' }}>{t('overview_services')}:</h4>
-                <p style={{ fontSize: '0.92rem', color: '#475569', lineHeight: '1.6', margin: 0 }}>
-                  {getField(selectedDept, 'description')}
+              {/* Department Overview Description */}
+              <div style={{
+                backgroundColor: '#f8fafc',
+                padding: '1.15rem 1.25rem',
+                borderRadius: '16px',
+                border: '1px solid #e2e8f0',
+                marginBottom: '1.8rem'
+              }}>
+                <h4 style={{ fontSize: '0.92rem', fontWeight: '800', color: '#0f172a', margin: '0 0 0.45rem 0' }}>
+                  {t('overview_services')}:
+                </h4>
+                <p style={{ fontSize: '0.92rem', color: '#475569', lineHeight: '1.65', margin: 0, whiteSpace: 'pre-line' }}>
+                  {getLocalizedField(selectedDept, 'description', currentLang)}
                 </p>
               </div>
 
+              {/* Specific Department Doctors Section */}
+              <div style={{ marginBottom: '1.6rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+                  <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <FaUserMd color={selectedDept.color || '#0046AD'} />
+                    <span>
+                      {currentLang === 'bn' ? 'এই বিভাগের বিশেষজ্ঞ চিকিৎসকবৃন্দ' : 'Specialist Doctors in This Department'}
+                    </span>
+                  </h3>
+                  <span style={{
+                    fontSize: '0.78rem',
+                    fontWeight: '700',
+                    backgroundColor: '#eff6ff',
+                    color: '#0046AD',
+                    padding: '3px 10px',
+                    borderRadius: '20px'
+                  }}>
+                    {selectedDeptDoctors.length} {currentLang === 'bn' ? 'জন' : 'Doctors'}
+                  </span>
+                </div>
+
+                {selectedDeptDoctors.length > 0 ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem' }}>
+                    {selectedDeptDoctors.map((doc, idx) => (
+                      <DeptDoctorItem 
+                        key={doc.id || idx} 
+                        doc={doc} 
+                        accentColor={selectedDept.color || '#0046AD'} 
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{
+                    textAlign: 'center',
+                    padding: '1.8rem',
+                    backgroundColor: '#f8fafc',
+                    borderRadius: '14px',
+                    border: '1px dashed #cbd5e1',
+                    color: '#64748b',
+                    fontSize: '0.9rem'
+                  }}>
+                    {t('noDoctors') || (currentLang === 'bn' ? 'এই বিভাগে বর্তমানে কোনো ডাক্তারের তথ্য পাওয়া যায়নি।' : 'No specialist doctors listed under this department yet.')}
+                  </div>
+                )}
+              </div>
+
+              {/* Footer Close Button */}
               <button
                 onClick={() => setSelectedDept(null)}
                 style={{
                   width: '100%',
                   backgroundColor: selectedDept.color || '#0046AD',
                   color: '#ffffff',
-                  padding: '0.85rem',
-                  borderRadius: '12px',
+                  padding: '0.88rem',
+                  borderRadius: '14px',
                   border: 'none',
                   fontWeight: '700',
-                  fontSize: '0.9rem',
+                  fontSize: '0.92rem',
                   cursor: 'pointer'
                 }}
               >
