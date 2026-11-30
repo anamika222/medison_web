@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useSearchParams, Link } from 'react-router-dom';
+import { useSearchParams, useLocation, Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import * as FaIcons from 'react-icons/fa';
@@ -11,6 +11,7 @@ import {
   FaUserMd, 
   FaClock, 
   FaArrowRight,
+  FaArrowLeft,
   FaStethoscope,
   FaGraduationCap,
   FaHospital,
@@ -354,6 +355,7 @@ const DeptDoctorItem = ({ doc, accentColor }) => {
 const Departments = () => {
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language;
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [departments, setDepartments] = useState([]);
@@ -366,18 +368,22 @@ const Departments = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDept, setSelectedDept] = useState(null);
 
-  // URL পরিবর্তনের সাথে সাথে ফিল্টার সিঙ্ক করা
+  // Header বা URL থেকে ?dept=... পরিবর্তিত হলে সাথে সাথে স্টেট আপডেট করা
   useEffect(() => {
-    setSelectedDeptFilter(deptParam || 'all');
+    const params = new URLSearchParams(location.search);
+    const currentDept = params.get('dept');
+    setSelectedDeptFilter(currentDept && currentDept !== '' ? currentDept : 'all');
     setSearchQuery('');
-  }, [deptParam]);
+    setSelectedDept(null);
+  }, [location.search]);
 
   const handleFilterChange = (deptIdOrAll) => {
-    setSelectedDeptFilter(String(deptIdOrAll));
-    if (String(deptIdOrAll) === 'all') {
-      setSearchParams({});
+    const val = String(deptIdOrAll);
+    setSelectedDeptFilter(val);
+    if (val === 'all') {
+      setSearchParams({ dept: 'all' });
     } else {
-      setSearchParams({ dept: String(deptIdOrAll) });
+      setSearchParams({ dept: val });
     }
   };
 
@@ -418,7 +424,7 @@ const Departments = () => {
     return () => controller.abort();
   }, [t]);
 
-  // প্রতিটি ডিপার্টমেন্টের নির্দিষ্ট ডাক্তার বের করার ফাংশন (সরাসরি ID দিয়ে)
+  // প্রতিটি ডিপার্টমেন্টের নির্দিষ্ট ডাক্তার বের করার ফাংশন
   const getDoctorsForDepartment = (dept) => {
     if (!dept || !Array.isArray(doctors)) return [];
 
@@ -427,15 +433,13 @@ const Departments = () => {
     const deptNameBn = (dept.name_bn || '').toLowerCase().trim();
 
     return doctors.filter(doc => {
-      // ১. সরাসরি ID ম্যাচিং
-      if (Array.isArray(doc.departments_detail) && doc.departments_detail.some(d => d.id === deptId)) {
+      if (Array.isArray(doc.departments_detail) && doc.departments_detail.some(d => String(d.id) === String(deptId))) {
         return true;
       }
-      if (Array.isArray(doc.departments) && doc.departments.some(d => (typeof d === 'object' ? d.id === deptId : d === deptId))) {
+      if (Array.isArray(doc.departments) && doc.departments.some(d => String(typeof d === 'object' ? d.id : d) === String(deptId))) {
         return true;
       }
 
-      // ২. নাম ম্যাচিং (Fallback)
       const docDeptText = Array.isArray(doc.departments_detail)
         ? doc.departments_detail.map(d => `${d.name_en || ''} ${d.name_bn || ''}`).join(' ').toLowerCase()
         : '';
@@ -453,17 +457,16 @@ const Departments = () => {
     return getDoctorsForDepartment(selectedDept);
   }, [selectedDept, doctors]);
 
-  // ডায়নামিক ফিল্টারিং (ID, Category বা Name অনুযায়ী)
+  // নির্দিষ্ট ডিপার্টমেন্ট সিলেক্ট থাকলে শুধু সেটিই ফিল্টার হবে
   const filteredDepartments = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
 
     return departments.filter(d => {
-      // ১. ট্যাব / হেডার ড্রপডাউন ফিল্টার চেক
-      if (selectedDeptFilter !== 'all') {
-        const matchesId = String(d.id) === String(selectedDeptFilter);
-        const matchesDeptId = d.dept_id && String(d.dept_id).toLowerCase() === String(selectedDeptFilter).toLowerCase();
-        const matchesCategory = d.category && String(d.category).toLowerCase() === String(selectedDeptFilter).toLowerCase();
-        if (!matchesId && !matchesDeptId && !matchesCategory) return false;
+      // ১. যদি নির্দিষ্ট কোনো ডিপার্টমেন্ট সিলেক্ট করা থাকে ('all' না হয়), তবে শুধু সেই ID-টিই দেখাবে
+      if (selectedDeptFilter && selectedDeptFilter !== 'all') {
+        if (String(d.id) !== String(selectedDeptFilter)) {
+          return false;
+        }
       }
 
       // ২. সার্চ বক্স ফিল্টার চেক
@@ -484,6 +487,12 @@ const Departments = () => {
       );
     });
   }, [departments, selectedDeptFilter, searchQuery, currentLang]);
+
+  // বর্তমানে কোন নির্দিষ্ট ডিপার্টমেন্ট সিলেক্ট আছে কিনা তা বের করা
+  const activeSingleDept = useMemo(() => {
+    if (!selectedDeptFilter || selectedDeptFilter === 'all') return null;
+    return departments.find(d => String(d.id) === String(selectedDeptFilter)) || null;
+  }, [departments, selectedDeptFilter]);
 
   return (
     <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", overflowX: 'hidden' }}>
@@ -531,7 +540,9 @@ const Departments = () => {
             animate={{ opacity: 1, y: 0 }}
             style={{ fontSize: 'clamp(2.2rem, 5vw, 3.2rem)', fontWeight: '800', margin: '0 0 1rem 0', letterSpacing: '-0.5px' }}
           >
-            {t('our_clinical_departments')}
+            {activeSingleDept 
+              ? getLocalizedField(activeSingleDept, 'name', currentLang) 
+              : t('our_clinical_departments')}
           </motion.h1>
 
           <motion.p 
@@ -540,7 +551,9 @@ const Departments = () => {
             transition={{ delay: 0.1 }}
             style={{ fontSize: '1.05rem', color: '#cbd5e1', lineHeight: '1.65', margin: 0 }}
           >
-            {t('dept_hero_subtitle')}
+            {activeSingleDept 
+              ? (getLocalizedField(activeSingleDept, 'tagline', currentLang) || t('dept_hero_subtitle'))
+              : t('dept_hero_subtitle')}
           </motion.p>
         </div>
       </section>
@@ -578,7 +591,7 @@ const Departments = () => {
             />
           </div>
 
-          {/* Dynamic Department Chips (সরাসরি ডাটাবেস থেকে আসা ডিপার্টমেন্টসমূহ) */}
+          {/* Dynamic Department Chips */}
           <div className="hide-scrollbar" style={{ display: 'flex', gap: '0.6rem', overflowX: 'auto', paddingBottom: '4px' }}>
             <button
               onClick={() => handleFilterChange('all')}
@@ -596,7 +609,7 @@ const Departments = () => {
                 boxShadow: selectedDeptFilter === 'all' ? '0 4px 12px rgba(0, 70, 173, 0.25)' : 'none'
               }}
             >
-              {t('cat_all') || (currentLang === 'bn' ? 'সকল বিভাগ' : 'All Departments')}
+              {currentLang === 'bn' ? 'সকল বিভাগ' : 'All Departments'}
             </button>
 
             {departments.map((dept) => {
@@ -630,6 +643,32 @@ const Departments = () => {
 
       {/* Grid Display Section */}
       <section style={{ maxWidth: '1140px', margin: '0 auto 5rem auto', padding: '0 1.5rem' }}>
+        {/* নির্দিষ্ট ডিপার্টমেন্ট সিলেক্ট করা থাকলে ফিরে যাওয়ার বাটন */}
+        {activeSingleDept && (
+          <div style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+            <button
+              onClick={() => handleFilterChange('all')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                backgroundColor: '#ffffff',
+                color: '#0046AD',
+                border: '1px solid #cbd5e1',
+                padding: '0.6rem 1.1rem',
+                borderRadius: '12px',
+                fontWeight: '700',
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+                boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
+              }}
+            >
+              <FaArrowLeft size={12} />
+              <span>{currentLang === 'bn' ? 'সকল বিভাগ দেখুন' : 'Back to All Departments'}</span>
+            </button>
+          </div>
+        )}
+
         {loading ? (
           <div style={{ textAlign: 'center', padding: '5rem 0', color: '#0046AD' }}>
             <FaSpinner style={{ fontSize: '2.5rem', animation: 'spin 1s linear infinite' }} />

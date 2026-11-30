@@ -35,7 +35,7 @@ const Header = () => {
         { label: t("visionMission"), link: "/about/vision-and-mission" },
     ];
 
-    // API থেকে ডায়নামিকভাবে সব ডিপার্টমেন্ট লোড করা
+    // API থেকে ডায়নামিকভাবে সব ডিপার্টমেন্ট লোড করা
     useEffect(() => {
         const controller = new AbortController();
         const fetchDepartments = async () => {
@@ -56,7 +56,7 @@ const Header = () => {
         return () => controller.abort();
     }, []);
 
-    // ভাষা অনুযায়ী ডিপার্টমেন্টের নাম দেখানো
+    // ভাষা অনুযায়ী ডিপার্টমেন্টের নাম দেখানো
     const getDeptName = (dept) => {
         if (i18n.language === 'bn') {
             return dept.name_bn || dept.name_en || dept.name || '';
@@ -129,7 +129,7 @@ const Header = () => {
           top: 100%;
           left: 0;
           background-color: #ffffff;
-          min-width: 260px;
+          min-width: 265px;
           max-height: 70vh;
           overflow-y: auto;
           box-shadow: 0 10px 25px rgba(0,0,0,0.12);
@@ -156,6 +156,7 @@ const Header = () => {
         .dropdown-item-all {
           font-weight: 700 !important;
           color: #0046AD !important;
+          background-color: #f8fafc;
           border-bottom: 1px solid #e2e8f0;
           margin-bottom: 4px;
         }
@@ -357,7 +358,7 @@ const Header = () => {
                             onMouseLeave={() => setDeptDropdownOpen(false)}
                         >
                             <Link 
-                                to="/departments" 
+                                to="/departments?dept=all" 
                                 onClick={() => {
                                     setDeptDropdownOpen(false);
                                     setIsMobileOpen(false);
@@ -369,19 +370,19 @@ const Header = () => {
 
                             {deptDropdownOpen && (
                                 <div className="dropdown-menu">
-                                    {/* সকল বিভাগ অপশন */}
+                                    {/* সকল বিভাগ / All Departments অপশন */}
                                     <Link
-                                        to="/departments"
+                                        to="/departments?dept=all"
                                         className="dropdown-item dropdown-item-all"
                                         onClick={() => {
                                             setDeptDropdownOpen(false);
                                             setIsMobileOpen(false);
                                         }}
                                     >
-                                        {i18n.language === 'bn' ? 'সকল বিভাগ' : 'All Departments'}
+                                        {i18n.language === 'bn' ? 'সকল বিভাগ (All Departments)' : 'All Departments (সকল বিভাগ)'}
                                     </Link>
 
-                                    {/* ডাটাবেস থেকে আসা সব ডিপার্টমেন্ট */}
+                                    {/* নির্দিষ্ট ডিপার্টমেন্টে ক্লিক করলে শুধু ওই ডিপার্টমেন্টই ওপেন হবে */}
                                     {dynamicDepartments.map((dept) => (
                                         <Link
                                             key={dept.id}
