@@ -407,9 +407,9 @@ const Doctors = () => {
         body: JSON.stringify({
           doctor: selectedDoctor?.id,
           patient_name: formData.name,
-          patient_phone: formData.phone,
-          appointment_date: formData.date,
-          appointment_time: formData.time
+          phone: formData.phone,
+          date: formData.date,
+          time_slot: formData.time
         })
       });
 
