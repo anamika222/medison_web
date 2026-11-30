@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Typewriter } from 'react-simple-typewriter';
 import { useTranslation } from 'react-i18next';
@@ -17,12 +17,15 @@ import {
     FaFileDownload
 } from 'react-icons/fa';
 
+const API_BASE_URL = process.env.REACT_APP_API_URL || "/api";
+
 const Header = () => {
     const { t, i18n } = useTranslation();
     const location = useLocation();
     const [isMobileOpen, setIsMobileOpen] = useState(false);
     const [aboutDropdownOpen, setAboutDropdownOpen] = useState(false);
     const [deptDropdownOpen, setDeptDropdownOpen] = useState(false);
+    const [dynamicDepartments, setDynamicDepartments] = useState([]);
 
     const aboutDropdownItems = [
         { label: t("whoWeAre"), link: "/about/who-we-are" },
@@ -32,21 +35,34 @@ const Header = () => {
         { label: t("visionMission"), link: "/about/vision-and-mission" },
     ];
 
-    const departmentItems = [
-        { 
-            label: i18n.language === 'bn' ? 'সকল বিভাগ' : 'All Departments', 
-            link: "/departments",
-            isAll: true 
-        },
-        { label: t("cardiology"), link: "/departments?dept=cardiology" },
-        { label: t("neurology"), link: "/departments?dept=neurology" },
-        { label: t("orthopedics"), link: "/departments?dept=orthopedics" },
-        { label: t("pediatrics"), link: "/departments?dept=pediatrics" },
-        { label: t("gynecology"), link: "/departments?dept=gynecology" },
-        { label: t("gastroenterology"), link: "/departments?dept=gastroenterology" },
-        { label: t("urology"), link: "/departments?dept=urology" },
-        { label: t("icu"), link: "/departments?dept=icu" },
-    ];
+    // API থেকে ডায়নামিকভাবে সব ডিপার্টমেন্ট লোড করা
+    useEffect(() => {
+        const controller = new AbortController();
+        const fetchDepartments = async () => {
+            try {
+                const res = await fetch(`${API_BASE_URL}/departments/`, { signal: controller.signal });
+                if (res.ok) {
+                    const data = await res.json();
+                    const list = Array.isArray(data) ? data : (data.results || []);
+                    setDynamicDepartments(list);
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    console.error("Failed to load header departments:", err);
+                }
+            }
+        };
+        fetchDepartments();
+        return () => controller.abort();
+    }, []);
+
+    // ভাষা অনুযায়ী ডিপার্টমেন্টের নাম দেখানো
+    const getDeptName = (dept) => {
+        if (i18n.language === 'bn') {
+            return dept.name_bn || dept.name_en || dept.name || '';
+        }
+        return dept.name_en || dept.name_bn || dept.name || '';
+    };
 
     return (
         <header style={{ position: 'sticky', top: 0, zIndex: 1000, backgroundColor: '#fff', boxShadow: '0 2px 10px rgba(0,0,0,0.05)' }}>
@@ -113,7 +129,9 @@ const Header = () => {
           top: 100%;
           left: 0;
           background-color: #ffffff;
-          min-width: 230px;
+          min-width: 260px;
+          max-height: 70vh;
+          overflow-y: auto;
           box-shadow: 0 10px 25px rgba(0,0,0,0.12);
           border-radius: 8px;
           padding: 0.5rem 0;
@@ -177,6 +195,7 @@ const Header = () => {
           .dropdown-menu {
             position: relative !important;
             top: 0 !important;
+            max-height: none !important;
             box-shadow: none !important;
             border-top: none !important;
             padding-left: 1rem !important;
@@ -330,7 +349,7 @@ const Header = () => {
                             )}
                         </li>
 
-                        {/* Departments Dropdown */}
+                        {/* Dynamic Departments Dropdown */}
                         <li
                             className={`no-top-border ${location.pathname.startsWith('/departments') ? 'active' : ''}`}
                             style={{ position: 'relative', cursor: 'pointer', borderTop: 'none' }}
@@ -350,17 +369,30 @@ const Header = () => {
 
                             {deptDropdownOpen && (
                                 <div className="dropdown-menu">
-                                    {departmentItems.map((item, index) => (
+                                    {/* সকল বিভাগ অপশন */}
+                                    <Link
+                                        to="/departments"
+                                        className="dropdown-item dropdown-item-all"
+                                        onClick={() => {
+                                            setDeptDropdownOpen(false);
+                                            setIsMobileOpen(false);
+                                        }}
+                                    >
+                                        {i18n.language === 'bn' ? 'সকল বিভাগ' : 'All Departments'}
+                                    </Link>
+
+                                    {/* ডাটাবেস থেকে আসা সব ডিপার্টমেন্ট */}
+                                    {dynamicDepartments.map((dept) => (
                                         <Link
-                                            key={index}
-                                            to={item.link}
-                                            className={`dropdown-item ${item.isAll ? 'dropdown-item-all' : ''}`}
+                                            key={dept.id}
+                                            to={`/departments?dept=${dept.id}`}
+                                            className="dropdown-item"
                                             onClick={() => {
                                                 setDeptDropdownOpen(false);
                                                 setIsMobileOpen(false);
                                             }}
                                         >
-                                            {item.label}
+                                            {getDeptName(dept)}
                                         </Link>
                                     ))}
                                 </div>

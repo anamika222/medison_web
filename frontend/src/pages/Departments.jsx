@@ -21,7 +21,6 @@ import {
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || "/api";
 
-// ভাষা অনুযায়ী সঠিক ফিল্ড বেছে নেওয়ার হেল্পার ফাংশন (Fallback সহ)
 const getLocalizedField = (obj, fieldBase, lang) => {
   if (!obj) return '';
   if (lang === 'bn') {
@@ -30,13 +29,11 @@ const getLocalizedField = (obj, fieldBase, lang) => {
   return obj[`${fieldBase}_en`] || obj[`${fieldBase}_bn`] || obj[fieldBase] || '';
 };
 
-// Dynamic Icon Component
 const DynamicIcon = ({ name, color, size = 28 }) => {
   const IconComponent = FaIcons[name] || FaStethoscope;
   return <IconComponent style={{ color: color || '#0046AD', fontSize: `${size}px` }} />;
 };
 
-// Premium Department Card Component
 const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
   const { t, i18n } = useTranslation();
   const currentLang = i18n.language;
@@ -75,7 +72,6 @@ const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
         transition: 'box-shadow 0.3s ease'
       }}
     >
-      {/* Top Premium Accent Bar */}
       <div 
         style={{ 
           position: 'absolute', 
@@ -87,7 +83,6 @@ const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
         }} 
       />
 
-      {/* Subtle Decorative Corner Glow */}
       <div 
         style={{
           position: 'absolute',
@@ -102,7 +97,6 @@ const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
       />
 
       <div>
-        {/* Icon & Doctors Badge */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.3rem' }}>
           <div style={{
             width: '64px',
@@ -135,7 +129,6 @@ const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
           </div>
         </div>
 
-        {/* Title & Tagline */}
         <h3 style={{ fontSize: '1.28rem', fontWeight: '800', color: '#0f172a', margin: '0 0 6px 0', lineHeight: '1.35', letterSpacing: '-0.2px' }}>
           {name}
         </h3>
@@ -146,7 +139,6 @@ const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
           </p>
         )}
 
-        {/* Description Snippet */}
         <p style={{ fontSize: '0.9rem', color: '#64748b', lineHeight: '1.65', margin: '0 0 1.3rem 0' }}>
           {description?.length > 115 
             ? `${description.substring(0, 115)}...` 
@@ -155,7 +147,6 @@ const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
       </div>
 
       <div>
-        {/* Availability info */}
         <div style={{ 
           display: 'flex', 
           alignItems: 'center', 
@@ -173,7 +164,6 @@ const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
           <span>{availability}</span>
         </div>
 
-        {/* Details Button */}
         <button
           onClick={() => onSelect(dept)}
           style={{
@@ -213,7 +203,6 @@ const DepartmentCard = ({ dept, index, matchingDoctorsCount, onSelect }) => {
   );
 };
 
-// Department Modal Doctor Mini-Card (Doctors.jsx থেকে আসা সব তথ্যের প্রিমিয়াম প্রদর্শন)
 const DeptDoctorItem = ({ doc, accentColor }) => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -241,7 +230,6 @@ const DeptDoctorItem = ({ doc, accentColor }) => {
       }}
     >
       <div>
-        {/* Doctor Header */}
         <div style={{ display: 'flex', gap: '0.95rem', alignItems: 'center', marginBottom: '0.9rem' }}>
           <div style={{ position: 'relative', flexShrink: 0 }}>
             <img
@@ -308,7 +296,6 @@ const DeptDoctorItem = ({ doc, accentColor }) => {
           </div>
         </div>
 
-        {/* Degrees & Hospital */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.8rem', color: '#475569' }}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '7px' }}>
             <FaGraduationCap color="#0d9488" size={14} style={{ marginTop: '2px', flexShrink: 0 }} />
@@ -340,7 +327,6 @@ const DeptDoctorItem = ({ doc, accentColor }) => {
         </div>
       </div>
 
-      {/* Book Appointment Link */}
       <Link
         to="/take-appointment"
         style={{
@@ -376,46 +362,26 @@ const Departments = () => {
   const [error, setError] = useState(null);
 
   const deptParam = searchParams.get('dept');
-  const [selectedCategory, setSelectedCategory] = useState(deptParam || 'all');
+  const [selectedDeptFilter, setSelectedDeptFilter] = useState(deptParam || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDept, setSelectedDept] = useState(null);
 
-  // Sync selectedCategory when URL query param changes (e.g., from Header dropdown)
+  // URL পরিবর্তনের সাথে সাথে ফিল্টার সিঙ্ক করা
   useEffect(() => {
-    setSelectedCategory(deptParam || 'all');
+    setSelectedDeptFilter(deptParam || 'all');
     setSearchQuery('');
   }, [deptParam]);
 
-  const handleCategoryChange = (catKey) => {
-    setSelectedCategory(catKey);
-    if (catKey === 'all') {
+  const handleFilterChange = (deptIdOrAll) => {
+    setSelectedDeptFilter(String(deptIdOrAll));
+    if (String(deptIdOrAll) === 'all') {
       setSearchParams({});
     } else {
-      setSearchParams({ dept: catKey });
+      setSearchParams({ dept: String(deptIdOrAll) });
     }
   };
 
-  // Category choices with matching keywords for accurate filtering
-  const categoryChoices = useMemo(() => [
-    { key: 'all', label: t('cat_all'), keywords: [] },
-    { key: 'pediatric_surgery', label: t('cat_pediatric_surgery'), keywords: ['pediatric', 'child', 'শিশু'] },
-    { key: 'general_laparoscopic', label: t('cat_general_laparoscopic'), keywords: ['general', 'laparoscopic', 'colorectal', 'surgery', 'সার্জারি'] },
-    { key: 'gynecology_obs', label: t('cat_gynecology_obs'), keywords: ['gynecology', 'obstetrics', 'gynae', 'গাইনি'] },
-    { key: 'anesthesia_pain', label: t('cat_anesthesia_pain'), keywords: ['anesthesia', 'pain', 'অ্যানেস্থেশিয়া'] },
-    { key: 'ultrasonography', label: t('cat_ultrasonography'), keywords: ['ultrasonography', 'sonology', 'আল্ট্রাসনোগ্রাফি'] },
-    { key: 'ophthalmology', label: t('cat_ophthalmology'), keywords: ['ophthalmology', 'eye', 'চক্ষু'] },
-    { key: 'general_medicine', label: t('cat_general_medicine'), keywords: ['medicine', 'nephrology', 'diabetes', 'cardiology', 'respiratory', 'মেডিসিন'] },
-    { key: 'orthopedics', label: t('cat_orthopedics'), keywords: ['orthopedics', 'spine', 'rheumatology', 'অর্থোপেডিক'] },
-    { key: 'dental', label: t('cat_dental'), keywords: ['dental', 'দন্ত'] },
-    { key: 'neurosurgery', label: t('cat_neurosurgery'), keywords: ['neurosurgery', 'neuro', 'নিউরো'] },
-    { key: 'oncology', label: t('cat_oncology'), keywords: ['oncology', 'cancer', 'ক্যান্সার'] },
-    { key: 'physical_medicine', label: t('cat_physical_medicine'), keywords: ['physical', 'rehabilitation', 'ফিজিক্যাল'] },
-    { key: 'ent', label: t('cat_ent'), keywords: ['ent', 'ear', 'nose', 'throat', 'নাক'] },
-    { key: 'public_health', label: t('cat_public_health'), keywords: ['public_health', 'public health', 'পাবলিক হেলথ'] },
-    { key: 'ultrasound_gynae', label: t('cat_ultrasound_gynae'), keywords: ['ultrasound_gynae', 'ultrasound & gynecology', 'ultrasound gynecology'] }
-  ], [t]);
-
-  // Fetch All Departments and All Doctors Once
+  // API থেকে সব ডিপার্টমেন্ট ও ডাক্তার লোড করা
   useEffect(() => {
     const controller = new AbortController();
     const fetchData = async () => {
@@ -452,20 +418,16 @@ const Departments = () => {
     return () => controller.abort();
   }, [t]);
 
-  // Helper to get doctors belonging to a specific department
+  // প্রতিটি ডিপার্টমেন্টের নির্দিষ্ট ডাক্তার বের করার ফাংশন (সরাসরি ID দিয়ে)
   const getDoctorsForDepartment = (dept) => {
     if (!dept || !Array.isArray(doctors)) return [];
 
     const deptId = dept.id;
     const deptNameEn = (dept.name_en || dept.name || '').toLowerCase().trim();
     const deptNameBn = (dept.name_bn || '').toLowerCase().trim();
-    const deptCat = (dept.category || '').toLowerCase().trim();
-
-    const matchedCatObj = categoryChoices.find(c => c.key === deptCat);
-    const keywords = matchedCatObj?.keywords || [];
 
     return doctors.filter(doc => {
-      // ১. সরাসরি ID ম্যাচিং (departments_detail বা departments অ্যারে থেকে)
+      // ১. সরাসরি ID ম্যাচিং
       if (Array.isArray(doc.departments_detail) && doc.departments_detail.some(d => d.id === deptId)) {
         return true;
       }
@@ -473,53 +435,42 @@ const Departments = () => {
         return true;
       }
 
-      // ২. নাম বা ক্যাটাগরি ম্যাচিং (Fallback)
+      // ২. নাম ম্যাচিং (Fallback)
       const docDeptText = Array.isArray(doc.departments_detail)
-        ? doc.departments_detail.map(d => `${d.name_en || ''} ${d.name_bn || ''} ${d.category || ''}`).join(' ').toLowerCase()
+        ? doc.departments_detail.map(d => `${d.name_en || ''} ${d.name_bn || ''}`).join(' ').toLowerCase()
         : '';
       const docSpecialtyText = `${doc.specialty_name_en || ''} ${doc.specialty_name_bn || ''}`.toLowerCase();
-      const combinedDocText = `${docDeptText} ${docSpecialtyText}`;
+      const combined = `${docDeptText} ${docSpecialtyText}`;
 
-      if (deptNameEn && combinedDocText.includes(deptNameEn)) return true;
-      if (deptNameBn && combinedDocText.includes(deptNameBn)) return true;
-      if (keywords.length > 0 && keywords.some(kw => combinedDocText.includes(kw.toLowerCase()))) return true;
+      if (deptNameEn && combined.includes(deptNameEn)) return true;
+      if (deptNameBn && combined.includes(deptNameBn)) return true;
 
       return false;
     });
   };
 
-  // Selected Department's Doctors List for Modal
   const selectedDeptDoctors = useMemo(() => {
     return getDoctorsForDepartment(selectedDept);
-  }, [selectedDept, doctors, categoryChoices]);
+  }, [selectedDept, doctors]);
 
-  // Category + Search Filter (Instant & Exact)
+  // ডায়নামিক ফিল্টারিং (ID, Category বা Name অনুযায়ী)
   const filteredDepartments = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
-    const selectedCatObj = categoryChoices.find(c => c.key === selectedCategory);
 
     return departments.filter(d => {
-      const catField = (d.category || '').toLowerCase();
-      const nameEn = (d.name_en || d.name || '').toLowerCase();
-      const nameBn = (d.name_bn || '').toLowerCase();
-
-      // ১. ক্যাটাগরি ফিল্টার চেক
-      if (selectedCategory !== 'all') {
-        const keywords = selectedCatObj?.keywords || [selectedCategory.toLowerCase()];
-        const matchesCat = 
-          catField === selectedCategory.toLowerCase() ||
-          keywords.some(kw => 
-            catField.includes(kw.toLowerCase()) || 
-            nameEn.includes(kw.toLowerCase()) || 
-            nameBn.includes(kw.toLowerCase())
-          );
-
-        if (!matchesCat) return false;
+      // ১. ট্যাব / হেডার ড্রপডাউন ফিল্টার চেক
+      if (selectedDeptFilter !== 'all') {
+        const matchesId = String(d.id) === String(selectedDeptFilter);
+        const matchesDeptId = d.dept_id && String(d.dept_id).toLowerCase() === String(selectedDeptFilter).toLowerCase();
+        const matchesCategory = d.category && String(d.category).toLowerCase() === String(selectedDeptFilter).toLowerCase();
+        if (!matchesId && !matchesDeptId && !matchesCategory) return false;
       }
 
       // ২. সার্চ বক্স ফিল্টার চেক
       if (!query) return true;
 
+      const nameEn = (d.name_en || d.name || '').toLowerCase();
+      const nameBn = (d.name_bn || '').toLowerCase();
       const tagline = getLocalizedField(d, 'tagline', currentLang).toLowerCase();
       const description = getLocalizedField(d, 'description', currentLang).toLowerCase();
       const deptId = (d.dept_id || '').toLowerCase();
@@ -532,7 +483,7 @@ const Departments = () => {
         deptId.includes(query)
       );
     });
-  }, [departments, selectedCategory, searchQuery, currentLang, categoryChoices]);
+  }, [departments, selectedDeptFilter, searchQuery, currentLang]);
 
   return (
     <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', color: '#0f172a', fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif", overflowX: 'hidden' }}>
@@ -594,7 +545,7 @@ const Departments = () => {
         </div>
       </section>
 
-      {/* Search & Category Filter Section */}
+      {/* Search & Dynamic Department Filter Chips */}
       <section style={{ maxWidth: '1140px', margin: '-2.5rem auto 3rem auto', padding: '0 1.5rem', position: 'relative', zIndex: 10 }}>
         <div style={{ 
           backgroundColor: '#ffffff', 
@@ -627,14 +578,34 @@ const Departments = () => {
             />
           </div>
 
-          {/* Category Chips */}
+          {/* Dynamic Department Chips (সরাসরি ডাটাবেস থেকে আসা ডিপার্টমেন্টসমূহ) */}
           <div className="hide-scrollbar" style={{ display: 'flex', gap: '0.6rem', overflowX: 'auto', paddingBottom: '4px' }}>
-            {categoryChoices.map((cat) => {
-              const isActive = selectedCategory === cat.key;
+            <button
+              onClick={() => handleFilterChange('all')}
+              style={{
+                padding: '0.65rem 1.15rem',
+                borderRadius: '12px',
+                border: 'none',
+                backgroundColor: selectedDeptFilter === 'all' ? '#0046AD' : '#f1f5f9',
+                color: selectedDeptFilter === 'all' ? '#ffffff' : '#475569',
+                fontWeight: '600',
+                fontSize: '0.85rem',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                transition: 'all 0.2s ease',
+                boxShadow: selectedDeptFilter === 'all' ? '0 4px 12px rgba(0, 70, 173, 0.25)' : 'none'
+              }}
+            >
+              {t('cat_all') || (currentLang === 'bn' ? 'সকল বিভাগ' : 'All Departments')}
+            </button>
+
+            {departments.map((dept) => {
+              const isActive = String(selectedDeptFilter) === String(dept.id);
+              const label = getLocalizedField(dept, 'name', currentLang);
               return (
                 <button
-                  key={cat.key}
-                  onClick={() => handleCategoryChange(cat.key)}
+                  key={dept.id}
+                  onClick={() => handleFilterChange(dept.id)}
                   style={{
                     padding: '0.65rem 1.15rem',
                     borderRadius: '12px',
@@ -649,7 +620,7 @@ const Departments = () => {
                     boxShadow: isActive ? '0 4px 12px rgba(0, 70, 173, 0.25)' : 'none'
                   }}
                 >
-                  {cat.label}
+                  {label}
                 </button>
               );
             })}
@@ -730,7 +701,6 @@ const Departments = () => {
                 position: 'relative'
               }}
             >
-              {/* Modal Top Accent Bar */}
               <div 
                 style={{ 
                   position: 'absolute', 
@@ -742,7 +712,6 @@ const Departments = () => {
                 }} 
               />
 
-              {/* Close Button */}
               <button 
                 onClick={() => setSelectedDept(null)}
                 style={{ 
@@ -765,7 +734,6 @@ const Departments = () => {
                 <FaTimes size={15} />
               </button>
 
-              {/* Department Header Info */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '1.1rem', marginBottom: '1.3rem', paddingRight: '2.5rem' }}>
                 <div style={{
                   width: '66px',
@@ -793,7 +761,6 @@ const Departments = () => {
                 </div>
               </div>
 
-              {/* Meta Badges */}
               <div style={{ display: 'flex', gap: '0.8rem', marginBottom: '1.4rem', flexWrap: 'wrap' }}>
                 <span style={{ backgroundColor: '#f1f5f9', color: '#1e293b', padding: '0.45rem 0.9rem', borderRadius: '10px', fontSize: '0.82rem', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <FaUserMd color={selectedDept.color || '#0046AD'} /> 
@@ -806,7 +773,6 @@ const Departments = () => {
                 </span>
               </div>
 
-              {/* Department Overview Description */}
               <div style={{
                 backgroundColor: '#f8fafc',
                 padding: '1.15rem 1.25rem',
@@ -822,7 +788,6 @@ const Departments = () => {
                 </p>
               </div>
 
-              {/* Specific Department Doctors Section */}
               <div style={{ marginBottom: '1.6rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
                   <h3 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -868,7 +833,6 @@ const Departments = () => {
                 )}
               </div>
 
-              {/* Footer Close Button */}
               <button
                 onClick={() => setSelectedDept(null)}
                 style={{

@@ -12,14 +12,7 @@ import {
   FaHospital,
   FaSpinner,
   FaExclamationTriangle,
-  FaHeartbeat,
-  FaBrain,
-  FaBaby,
-  FaBone,
   FaUserMd,
-  FaEye,
-  FaTeeth,
-  FaProcedures,
   FaStethoscope,
   FaAward,
   FaBuilding,
@@ -389,6 +382,7 @@ const Doctors = () => {
   const lang = i18n.language;
 
   const [doctorsData, setDoctorsData] = useState([]);
+  const [departmentsList, setDepartmentsList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -402,26 +396,6 @@ const Doctors = () => {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [submitError, setSubmitError] = useState(null);
 
-  // ১৫টি ডিপার্টমেন্টের তালিকা ও ফিল্টারিং কিওয়ার্ড
-  const DEPARTMENTS_LIST = useMemo(() => [
-    { name: 'All', labelKey: 'dept_all', keywords: [], icon: <FaUserMd /> },
-    { name: 'Pediatric Surgery', labelKey: 'dept_pediatric_surgery', keywords: ['pediatric', 'child', 'শিশু'], icon: <FaBaby /> },
-    { name: 'General Surgery', labelKey: 'dept_general_surgery', keywords: ['general surgery', 'laparoscopic', 'colorectal', 'সার্জারি'], icon: <FaProcedures /> },
-    { name: 'Gynecology', labelKey: 'dept_gynecology', keywords: ['gynecology', 'obstetrics', 'গাইনি'], icon: <FaUserMd /> },
-    { name: 'Anesthesia', labelKey: 'dept_anesthesia', keywords: ['anesthesia', 'pain', 'অ্যানেস্থেশিয়া'], icon: <FaStethoscope /> },
-    { name: 'Ultrasonography', labelKey: 'dept_ultrasonography', keywords: ['ultrasonography', 'sonology', 'আল্ট্রাসনোগ্রাফি'], icon: <FaStethoscope /> },
-    { name: 'Ophthalmology', labelKey: 'dept_ophthalmology', keywords: ['ophthalmology', 'eye', 'চক্ষু'], icon: <FaEye /> },
-    { name: 'Medicine', labelKey: 'dept_medicine', keywords: ['medicine', 'nephrology', 'diabetes', 'cardiology', 'respiratory', 'মেডিসিন'], icon: <FaHeartbeat /> },
-    { name: 'Orthopedics', labelKey: 'dept_orthopedics', keywords: ['orthopedics', 'spine', 'rheumatology', 'অর্থোপেডিক'], icon: <FaBone /> },
-    { name: 'Dental', labelKey: 'dept_dental', keywords: ['dental', 'দন্ত'], icon: <FaTeeth /> },
-    { name: 'Neurosurgery', labelKey: 'dept_neurosurgery', keywords: ['neurosurgery', 'neuro', 'নিউরো'], icon: <FaBrain /> },
-    { name: 'Oncology', labelKey: 'dept_oncology', keywords: ['oncology', 'cancer', 'ক্যান্সার'], icon: <FaUserMd /> },
-    { name: 'Physical Medicine', labelKey: 'dept_physical_medicine', keywords: ['physical medicine', 'rehabilitation', 'ফিজিক্যাল'], icon: <FaProcedures /> },
-    { name: 'ENT', labelKey: 'dept_ent', keywords: ['ent', 'ear', 'nose', 'throat', 'নাক'], icon: <FaUserMd /> },
-    { name: 'Public Health', labelKey: 'dept_public_health', keywords: ['public health', 'পাবলিক হেলথ'], icon: <FaStethoscope /> },
-    { name: 'Ultrasound Gynecology', labelKey: 'dept_ultrasound_gynecology', keywords: ['ultrasound & gynecology', 'ultrasound gynecology'], icon: <FaUserMd /> }
-  ], []);
-
   // Language Switcher Function
   const toggleLanguage = () => {
     const nextLang = i18n.language === 'bn' ? 'en' : 'bn';
@@ -434,20 +408,30 @@ const Doctors = () => {
     return () => clearTimeout(handler);
   }, [searchQuery]);
 
-  // Fetch All Doctors Data Once
+  // Fetch All Doctors & Dynamic Departments Data Once
   useEffect(() => {
     const controller = new AbortController();
-    const fetchDoctors = async () => {
+    const fetchData = async () => {
       try {
         setLoading(true);
         setError(null);
 
-        const response = await fetch(`${API_BASE_URL}/doctors/`, { signal: controller.signal });
-        if (!response.ok) throw new Error(`Failed to fetch data! Status: ${response.status}`);
+        const [docRes, deptRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/doctors/`, { signal: controller.signal }),
+          fetch(`${API_BASE_URL}/departments/`, { signal: controller.signal })
+        ]);
 
-        const data = await response.json();
-        const doctorList = Array.isArray(data) ? data : (data.results || []);
+        if (!docRes.ok) throw new Error(`Failed to fetch doctors! Status: ${docRes.status}`);
+
+        const docData = await docRes.json();
+        const doctorList = Array.isArray(docData) ? docData : (docData.results || []);
         setDoctorsData(doctorList);
+
+        if (deptRes.ok) {
+          const deptData = await deptRes.json();
+          const deptList = Array.isArray(deptData) ? deptData : (deptData.results || []);
+          setDepartmentsList(deptList);
+        }
       } catch (err) {
         if (err.name !== 'AbortError') {
           setError(err.message || "Failed to load doctors list.");
@@ -456,14 +440,14 @@ const Doctors = () => {
         setLoading(false);
       }
     };
-    fetchDoctors();
+    fetchData();
     return () => controller.abort();
   }, []);
 
-  // Department-wise + Search Filtering
+  // Dynamic Department-wise + Search Filtering
   const filteredDoctors = useMemo(() => {
     const query = debouncedQuery.toLowerCase().trim();
-    const selectedDeptObj = DEPARTMENTS_LIST.find(d => d.name === activeDepartment);
+    const selectedDeptObj = departmentsList.find(d => String(d.id) === String(activeDepartment));
 
     return doctorsData.filter(doc => {
       const deptDetailsText = Array.isArray(doc.departments_detail)
@@ -471,13 +455,23 @@ const Doctors = () => {
         : '';
       const specialtyText = `${doc.specialty_name_en || ''} ${doc.specialty_name_bn || ''}`.toLowerCase();
 
-      // ১. ডিপার্টমেন্ট ফিল্টার চেক
+      // ১. ডায়নামিক ডিপার্টমেন্ট ফিল্টার চেক (সরাসরি ID এবং নাম দিয়ে)
       if (activeDepartment !== 'All') {
-        const keywords = selectedDeptObj?.keywords || [activeDepartment.toLowerCase()];
-        const matchesDept = keywords.some(kw =>
-          deptDetailsText.includes(kw.toLowerCase()) || specialtyText.includes(kw.toLowerCase())
-        );
-        if (!matchesDept) return false;
+        const matchesId = Array.isArray(doc.departments_detail) &&
+          doc.departments_detail.some(d => String(d.id) === String(activeDepartment));
+
+        const matchesRawId = Array.isArray(doc.departments) &&
+          doc.departments.some(d => String(typeof d === 'object' ? d.id : d) === String(activeDepartment));
+
+        const deptNameEn = (selectedDeptObj?.name_en || selectedDeptObj?.name || '').toLowerCase().trim();
+        const deptNameBn = (selectedDeptObj?.name_bn || '').toLowerCase().trim();
+        const combinedDocText = `${deptDetailsText} ${specialtyText}`;
+
+        const matchesName =
+          (deptNameEn && combinedDocText.includes(deptNameEn)) ||
+          (deptNameBn && combinedDocText.includes(deptNameBn));
+
+        if (!matchesId && !matchesRawId && !matchesName) return false;
       }
 
       // ২. সার্চ বক্স ফিল্টার চেক
@@ -495,7 +489,7 @@ const Doctors = () => {
         deptDetailsText.includes(query)
       );
     });
-  }, [doctorsData, activeDepartment, debouncedQuery, DEPARTMENTS_LIST]);
+  }, [doctorsData, departmentsList, activeDepartment, debouncedQuery]);
 
   const handleCloseModal = () => {
     setSelectedDoctor(null);
@@ -651,7 +645,7 @@ const Doctors = () => {
         </div>
       </section>
 
-      {/* Search & Department Filter Bar */}
+      {/* Search & Dynamic Department Filter Bar */}
       <section style={{ maxWidth: '1140px', margin: '-3rem auto 3.5rem auto', padding: '0 1.5rem', position: 'relative', zIndex: 10 }}>
         <div style={{
           backgroundColor: '#ffffff',
@@ -684,15 +678,39 @@ const Doctors = () => {
             />
           </div>
 
-          {/* Department Chips */}
+          {/* Dynamic Department Chips (সরাসরি ডাটাবেসের ডিপার্টমেন্ট থেকে লোড হবে) */}
           <div className="hide-scrollbar" style={{ display: 'flex', gap: '0.6rem', overflowX: 'auto', paddingBottom: '4px' }}>
-            {DEPARTMENTS_LIST.map((dept) => {
-              const isActive = activeDepartment === dept.name;
+            <button
+              onClick={() => setActiveDepartment('All')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '0.65rem 1.1rem',
+                borderRadius: '12px',
+                border: 'none',
+                backgroundColor: activeDepartment === 'All' ? '#0d9488' : '#f1f5f9',
+                color: activeDepartment === 'All' ? '#ffffff' : '#475569',
+                fontWeight: '600',
+                fontSize: '0.85rem',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                transition: 'all 0.2s ease',
+                boxShadow: activeDepartment === 'All' ? '0 4px 12px rgba(13, 148, 136, 0.25)' : 'none'
+              }}
+            >
+              <FaUserMd style={{ fontSize: '0.9rem' }} />
+              {t('dept_all') || (lang === 'bn' ? 'সকল বিভাগ' : 'All Departments')}
+            </button>
+
+            {departmentsList.map((dept) => {
+              const isActive = String(activeDepartment) === String(dept.id);
+              const deptLabel = getLocalizedField(dept, 'name', lang);
               return (
                 <button
-                  key={dept.name}
-                  onClick={() => setActiveDepartment(dept.name)}
-                  title={t(dept.labelKey)}
+                  key={dept.id}
+                  onClick={() => setActiveDepartment(dept.id)}
+                  title={deptLabel}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -710,8 +728,8 @@ const Doctors = () => {
                     boxShadow: isActive ? '0 4px 12px rgba(13, 148, 136, 0.25)' : 'none'
                   }}
                 >
-                  <span style={{ fontSize: '0.9rem' }}>{dept.icon}</span>
-                  {t(dept.labelKey)}
+                  <FaStethoscope style={{ fontSize: '0.85rem' }} />
+                  {deptLabel}
                 </button>
               );
             })}
